@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 
 type ExchangeCategory = 'global' | 'derivatives' | 'beginner'
 type SortKey = 'recommended' | 'liquidity' | 'transparency' | 'kr-support'
@@ -35,14 +36,45 @@ const liquidityScoreMap = { 'very-high': 3, high: 2, mid: 1 }
 const reserveScoreMap = { yes: 3, partial: 2, unknown: 1 }
 const krSupportScoreMap = { good: 2, partial: 1 }
 
-function liquidityBadge(level: ExchangeProfile['liquidity']) { return level === 'very-high' ? '매우 높음' : level === 'high' ? '높음' : '중간' }
-function reserveBadge(level: ExchangeProfile['reserveDisclosure']) { return level === 'yes' ? '공개/확인 가능' : level === 'partial' ? '부분 공개' : '확인 필요' }
-function categoryLabel(category: ExchangeCategory) { return category === 'global' ? '글로벌 종합형' : category === 'derivatives' ? '파생 특화형' : '입문 친화형' }
+function liquidityBadge(level: ExchangeProfile['liquidity']) {
+  return level === 'very-high' ? '매우 높음' : level === 'high' ? '높음' : '중간'
+}
+
+function reserveBadge(level: ExchangeProfile['reserveDisclosure']) {
+  return level === 'yes' ? '공개/확인 가능' : level === 'partial' ? '부분 공개' : '확인 필요'
+}
+
+function categoryLabel(category: ExchangeCategory) {
+  return category === 'global' ? '글로벌 종합형' : category === 'derivatives' ? '파생 특화형' : '입문 친화형'
+}
 
 export default function ExchangesPage() {
-  const [categoryFilter, setCategoryFilter] = useState<'all' | ExchangeCategory>('all')
-  const [onlyTransparency, setOnlyTransparency] = useState(false)
-  const [sortKey, setSortKey] = useState<SortKey>('recommended')
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+
+  const initialCategory = (searchParams.get('category') as 'all' | ExchangeCategory) || 'all'
+  const initialSort = (searchParams.get('sort') as SortKey) || 'recommended'
+  const initialPor = searchParams.get('por') === '1'
+
+  const [categoryFilter, setCategoryFilter] = useState<'all' | ExchangeCategory>(initialCategory)
+  const [onlyTransparency, setOnlyTransparency] = useState(initialPor)
+  const [sortKey, setSortKey] = useState<SortKey>(initialSort)
+  const [compare, setCompare] = useState<string[]>([])
+
+  const updateQuery = (next: { category?: 'all' | ExchangeCategory; sort?: SortKey; por?: boolean }) => {
+    const params = new URLSearchParams(searchParams.toString())
+    const category = next.category ?? categoryFilter
+    const sort = next.sort ?? sortKey
+    const por = next.por ?? onlyTransparency
+
+    params.set('category', category)
+    params.set('sort', sort)
+    if (por) params.set('por', '1')
+    else params.delete('por')
+
+    router.replace(`${pathname}?${params.toString()}`)
+  }
 
   const filtered = useMemo(() => {
     let list = exchanges.filter(item => (categoryFilter === 'all' ? true : item.category === categoryFilter))
@@ -63,6 +95,16 @@ export default function ExchangesPage() {
     return scored
   }, [categoryFilter, onlyTransparency, sortKey])
 
+  const comparedItems = useMemo(() => exchanges.filter(item => compare.includes(item.name)), [compare])
+
+  const toggleCompare = (name: string) => {
+    setCompare(prev => {
+      if (prev.includes(name)) return prev.filter(item => item !== name)
+      if (prev.length >= 3) return prev
+      return [...prev, name]
+    })
+  }
+
   return (
     <div className="space-y-8">
       <section className="rounded-2xl border border-[#30363d] bg-gradient-to-r from-[#161b22] to-[#101722] p-6">
@@ -77,35 +119,109 @@ export default function ExchangesPage() {
 
       <section className="grid gap-4 md:grid-cols-3">
         {benchmarkSignals.map(signal => (
-          <article key={signal.title} className="rounded-xl border border-[#30363d] bg-[#161b22] p-5"><h2 className="font-semibold text-white">{signal.title}</h2><p className="mt-2 text-sm text-gray-300">{signal.detail}</p></article>
+          <article key={signal.title} className="rounded-xl border border-[#30363d] bg-[#161b22] p-5">
+            <h2 className="font-semibold text-white">{signal.title}</h2>
+            <p className="mt-2 text-sm text-gray-300">{signal.detail}</p>
+          </article>
         ))}
       </section>
 
       <section className="rounded-xl border border-[#30363d] bg-[#161b22] p-4">
         <div className="flex flex-wrap items-center gap-2">
-          <button onClick={() => setCategoryFilter('all')} className={`rounded-full px-3 py-1 text-xs ${categoryFilter === 'all' ? 'bg-yellow-400 text-black' : 'bg-[#0f141a] text-gray-300'}`}>전체</button>
-          <button onClick={() => setCategoryFilter('global')} className={`rounded-full px-3 py-1 text-xs ${categoryFilter === 'global' ? 'bg-yellow-400 text-black' : 'bg-[#0f141a] text-gray-300'}`}>글로벌</button>
-          <button onClick={() => setCategoryFilter('derivatives')} className={`rounded-full px-3 py-1 text-xs ${categoryFilter === 'derivatives' ? 'bg-yellow-400 text-black' : 'bg-[#0f141a] text-gray-300'}`}>파생</button>
-          <button onClick={() => setCategoryFilter('beginner')} className={`rounded-full px-3 py-1 text-xs ${categoryFilter === 'beginner' ? 'bg-yellow-400 text-black' : 'bg-[#0f141a] text-gray-300'}`}>입문</button>
+          {(['all', 'global', 'derivatives', 'beginner'] as const).map(category => (
+            <button
+              key={category}
+              onClick={() => {
+                setCategoryFilter(category)
+                updateQuery({ category })
+              }}
+              className={`rounded-full px-3 py-1 text-xs ${categoryFilter === category ? 'bg-yellow-400 text-black' : 'bg-[#0f141a] text-gray-300'}`}
+            >
+              {category === 'all' ? '전체' : category === 'global' ? '글로벌' : category === 'derivatives' ? '파생' : '입문'}
+            </button>
+          ))}
 
-          <button onClick={() => setOnlyTransparency(v => !v)} className={`ml-2 rounded-full border px-3 py-1 text-xs ${onlyTransparency ? 'border-yellow-400 text-yellow-300' : 'border-[#30363d] text-gray-300'}`}>PoR 공개만 보기</button>
+          <button
+            onClick={() => {
+              const next = !onlyTransparency
+              setOnlyTransparency(next)
+              updateQuery({ por: next })
+            }}
+            className={`ml-2 rounded-full border px-3 py-1 text-xs ${onlyTransparency ? 'border-yellow-400 text-yellow-300' : 'border-[#30363d] text-gray-300'}`}
+          >
+            PoR 공개만 보기
+          </button>
 
-          <select value={sortKey} onChange={e => setSortKey(e.target.value as SortKey)} className="ml-auto rounded-md border border-[#30363d] bg-[#0f141a] px-2 py-1 text-xs text-gray-200">
-            <option value="recommended">추천순</option><option value="liquidity">유동성순</option><option value="transparency">투명성순</option><option value="kr-support">한국어지원순</option>
+          <select
+            value={sortKey}
+            onChange={e => {
+              const next = e.target.value as SortKey
+              setSortKey(next)
+              updateQuery({ sort: next })
+            }}
+            className="ml-auto rounded-md border border-[#30363d] bg-[#0f141a] px-2 py-1 text-xs text-gray-200"
+          >
+            <option value="recommended">추천순</option>
+            <option value="liquidity">유동성순</option>
+            <option value="transparency">투명성순</option>
+            <option value="kr-support">한국어지원순</option>
           </select>
         </div>
       </section>
 
+      {comparedItems.length > 0 && (
+        <section className="rounded-xl border border-yellow-500/40 bg-yellow-500/10 p-4">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-yellow-300">선택 비교 ({comparedItems.length}/3)</h2>
+            <button onClick={() => setCompare([])} className="text-xs text-yellow-200 underline">초기화</button>
+          </div>
+          <div className="grid gap-3 md:grid-cols-3">
+            {comparedItems.map(item => (
+              <div key={item.name} className="rounded-lg border border-[#30363d] bg-[#161b22] p-3 text-xs text-gray-200">
+                <p className="font-semibold text-white">{item.name}</p>
+                <p className="mt-1">유동성: {liquidityBadge(item.liquidity)}</p>
+                <p>PoR: {reserveBadge(item.reserveDisclosure)}</p>
+                <p>유형: {categoryLabel(item.category)}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       <section className="space-y-4">
-        <div className="flex items-end justify-between"><h2 className="text-xl font-semibold text-yellow-300">추천 거래소 비교</h2><span className="text-xs text-gray-400">{filtered.length}개 결과</span></div>
+        <div className="flex items-end justify-between">
+          <h2 className="text-xl font-semibold text-yellow-300">추천 거래소 비교</h2>
+          <span className="text-xs text-gray-400">{filtered.length}개 결과</span>
+        </div>
+
         <div className="grid gap-4 md:grid-cols-2">
           {filtered.map(exchange => (
             <article key={exchange.name} className="rounded-xl border border-[#30363d] bg-[#161b22] p-5">
-              <div className="flex items-center justify-between gap-2"><h3 className="text-lg font-semibold text-white">{exchange.name}</h3><span className="rounded-full border border-[#30363d] px-2 py-1 text-xs text-gray-300">{categoryLabel(exchange.category)}</span></div>
-              <div className="mt-3 grid grid-cols-2 gap-2 text-xs"><div className="rounded-md bg-[#0f141a] p-2 text-gray-300">유동성: <b>{liquidityBadge(exchange.liquidity)}</b></div><div className="rounded-md bg-[#0f141a] p-2 text-gray-300">PoR: <b>{reserveBadge(exchange.reserveDisclosure)}</b></div><div className="col-span-2 rounded-md bg-[#0f141a] p-2 text-gray-300">수수료: {exchange.fee}</div></div>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-lg font-semibold text-white">{exchange.name}</h3>
+                <span className="rounded-full border border-[#30363d] px-2 py-1 text-xs text-gray-300">{categoryLabel(exchange.category)}</span>
+              </div>
+
+              <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                <div className="rounded-md bg-[#0f141a] p-2 text-gray-300">유동성: <b>{liquidityBadge(exchange.liquidity)}</b></div>
+                <div className="rounded-md bg-[#0f141a] p-2 text-gray-300">PoR: <b>{reserveBadge(exchange.reserveDisclosure)}</b></div>
+                <div className="col-span-2 rounded-md bg-[#0f141a] p-2 text-gray-300">수수료: {exchange.fee}</div>
+              </div>
+
               <p className="mt-3 text-sm text-gray-400">추천 대상: {exchange.bestFor}</p>
-              <ul className="mt-2 list-inside list-disc space-y-1 text-sm text-gray-300">{exchange.strengths.map(item => <li key={item}>{item}</li>)}</ul>
-              <a href={exchange.url} className="mt-4 inline-block rounded-lg bg-yellow-400 px-3 py-2 text-sm font-semibold text-black">공식 페이지 보기</a>
+              <ul className="mt-2 list-inside list-disc space-y-1 text-sm text-gray-300">
+                {exchange.strengths.map(item => <li key={item}>{item}</li>)}
+              </ul>
+
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button
+                  onClick={() => toggleCompare(exchange.name)}
+                  className={`rounded-lg border px-3 py-2 text-xs font-semibold ${compare.includes(exchange.name) ? 'border-yellow-400 text-yellow-300' : 'border-[#30363d] text-gray-300'}`}
+                >
+                  {compare.includes(exchange.name) ? '비교 해제' : '비교 추가'}
+                </button>
+                <a href={exchange.url} className="inline-block rounded-lg bg-yellow-400 px-3 py-2 text-sm font-semibold text-black">공식 페이지 보기</a>
+              </div>
             </article>
           ))}
         </div>
