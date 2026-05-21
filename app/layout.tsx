@@ -83,6 +83,10 @@ export default function RootLayout({
                 <Link href="/youtube" className="text-gray-300 hover:text-white text-sm">YouTube</Link>
                 <Link href="/fear-greed" className="text-gray-300 hover:text-white text-sm">공포·탐욕</Link>
                 <Link href="/money-tracker" className="text-gray-300 hover:text-white text-sm">머니트래커</Link>
+                <Link href="/signals" className="text-yellow-400 hover:text-yellow-300 text-sm font-medium">⚡ 시그널</Link>
+                <Link href="/alerts" className="text-yellow-400 hover:text-yellow-300 text-sm font-medium">🔔 알림</Link>
+                <Link href="/pro" className="text-yellow-400 hover:text-yellow-300 text-sm font-medium">💎 Pro</Link>
+                <Link href="/exchanges" className="text-gray-300 hover:text-white text-sm">거래소</Link>
               </div>
             </div>
           </nav>
