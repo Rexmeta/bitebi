@@ -67,6 +67,15 @@ const nextConfig = {
   async headers() {
     return []
   },
+  async redirects() {
+    return [
+      {
+        source: '/',
+        destination: '/money-tracker',
+        permanent: false,
+      },
+    ]
+  },
   async rewrites() {
     return [
       {
