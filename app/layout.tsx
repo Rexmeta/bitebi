@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from 'next'
 import { Inter } from 'next/font/google'
 import Link from 'next/link'
 import Script from 'next/script'
+import AdSenseInitializer from './components/AdSenseInitializer'
 
 const inter = Inter({ subsets: ['latin'] })
 
@@ -60,6 +61,8 @@ export default function RootLayout({
 }: {
   children: React.ReactNode
 }) {
+  const adsEnabled = process.env.NODE_ENV === 'production'
+
   return (
     <html lang="ko">
       <head />
@@ -88,27 +91,23 @@ export default function RootLayout({
           </nav>
         </header>
 
-        {/* ── ATF 리더보드 광고 (헤더 바로 아래, 가장 높은 CPM 위치) ── */}
-        <div className="w-full bg-[#13161a] border-b border-[#2d333b] py-1.5">
-          <div className="max-w-7xl mx-auto px-4 flex justify-center items-center">
-            <div className="w-full max-w-[970px]">
-              <p className="text-[10px] text-gray-600 text-center leading-none mb-0.5">광고</p>
-              {/* ins 태그를 서버 컴포넌트에서 직접 렌더링 (ATF는 즉시 노출 필요) */}
-              <ins
-                className="adsbygoogle"
-                style={{
-                  display: 'block',
-                  minHeight: '90px',
-                  textAlign: 'center',
-                }}
-                data-ad-client="ca-pub-9956651639047657"
-                data-ad-slot="5844761425"
-                data-ad-format="horizontal"
-                data-full-width-responsive="true"
-              />
+        {adsEnabled && (
+          <div className="w-full bg-[#13161a] border-b border-[#2d333b] py-1.5">
+            <div className="max-w-7xl mx-auto px-4 flex justify-center items-center">
+              <div className="w-full max-w-[970px]">
+                <p className="text-[10px] text-gray-600 text-center leading-none mb-0.5">광고</p>
+                <ins
+                  className="adsbygoogle"
+                  style={{ display: 'block', minHeight: '90px', textAlign: 'center' }}
+                  data-ad-client="ca-pub-9956651639047657"
+                  data-ad-slot="5844761425"
+                  data-ad-format="horizontal"
+                  data-full-width-responsive="true"
+                />
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         {/* ── 메인 콘텐츠 ── */}
         {/* pb-[120px]: 모바일 네비 60px + 앵커 광고 ~60px 여백 */}
@@ -116,43 +115,34 @@ export default function RootLayout({
           {children}
         </main>
 
-        {/* ── AdSense 스크립트 ── */}
-        <Script
-          id="adsense-init"
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9956651639047657"
-          crossOrigin="anonymous"
-          strategy="afterInteractive"
-        />
-
-        {/* ── ATF ins 태그 초기화 스크립트 ── */}
-        <Script id="adsense-atf-push" strategy="afterInteractive">
-          {`(adsbygoogle = window.adsbygoogle || []).push({});`}
-        </Script>
-
-        {/* ── 모바일 앵커 광고 (모바일 네비게이션 바로 위 고정) ── */}
-        <div
-          className="md:hidden fixed bottom-[56px] left-0 right-0 z-40"
-          style={{ background: 'rgba(19,22,26,0.97)' }}
-        >
-          <p className="text-[10px] text-gray-600 text-center leading-none pt-0.5">광고</p>
-          <ins
-            className="adsbygoogle"
-            style={{
-              display: 'block',
-              minHeight: '50px',
-              textAlign: 'center',
-            }}
-            data-ad-client="ca-pub-9956651639047657"
-            data-ad-slot="9632784159"
-            data-ad-format="auto"
-            data-full-width-responsive="true"
+        {adsEnabled && (
+          <Script
+            id="adsense-init"
+            src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9956651639047657"
+            crossOrigin="anonymous"
+            strategy="afterInteractive"
           />
-        </div>
+        )}
 
-        {/* ── 모바일 앵커 광고 초기화 ── */}
-        <Script id="adsense-anchor-push" strategy="afterInteractive">
-          {`(adsbygoogle = window.adsbygoogle || []).push({});`}
-        </Script>
+        {adsEnabled && (
+          <>
+            <div
+              className="md:hidden fixed bottom-[56px] left-0 right-0 z-40"
+              style={{ background: 'rgba(19,22,26,0.97)' }}
+            >
+              <p className="text-[10px] text-gray-600 text-center leading-none pt-0.5">광고</p>
+              <ins
+                className="adsbygoogle"
+                style={{ display: 'block', minHeight: '50px', textAlign: 'center' }}
+                data-ad-client="ca-pub-9956651639047657"
+                data-ad-slot="9632784159"
+                data-ad-format="auto"
+                data-full-width-responsive="true"
+              />
+            </div>
+            <AdSenseInitializer />
+          </>
+        )}
 
         {/* ── 모바일 하단 네비게이션 ── */}
         <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-[#13161a] border-t border-[#2d333b] z-50">

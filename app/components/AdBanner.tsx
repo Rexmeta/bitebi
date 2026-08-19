@@ -53,7 +53,8 @@ export default function AdBanner({
   variant = 'default',
   label = '광고',
 }: AdBannerProps) {
-  const manualAdsEnabled = process.env.NEXT_PUBLIC_MANUAL_ADS === 'true'
+  const manualAdsEnabled =
+    process.env.NODE_ENV === 'production' && process.env.NEXT_PUBLIC_MANUAL_ADS === 'true'
   const adRef = useRef<HTMLDivElement>(null)
   const [isVisible, setIsVisible] = useState(false)
   const [isLoaded, setIsLoaded] = useState(false)
@@ -92,12 +93,15 @@ export default function AdBanner({
     if (!isVisible || isLoaded) return
 
     const initAd = () => {
-      const width = adRef.current?.getBoundingClientRect().width ?? 0
+      const ad = adRef.current
+      const width = ad?.getBoundingClientRect().width ?? 0
       // AdSense throws when a preview iframe has not assigned layout width yet.
       if (width <= 0) return false
       try {
         const w = window as any
         w.adsbygoogle = w.adsbygoogle || []
+        if (ad?.dataset.btbInitialized === 'true') return true
+        if (ad) ad.dataset.btbInitialized = 'true'
         w.adsbygoogle.push({})
         setIsLoaded(true)
         return true
