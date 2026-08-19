@@ -93,6 +93,8 @@ export interface Signal {
 }
 
 export type FetchStatus = 'idle' | 'loading' | 'ok' | 'error'
+export type MoneyTrackerSource = 'stablecoins' | 'monetary' | 'defi' | 'fearGreed'
+export type SourceStatus = Record<MoneyTrackerSource, FetchStatus>
 
 export interface MoneyTrackerState {
   stablecoinData: StablecoinData | null
@@ -105,6 +107,7 @@ export interface MoneyTrackerState {
   signals: Signal[]
   monetaryStatus: FetchStatus
   monetaryError: string | null
+  sourceStatus: SourceStatus
   refetch: (opts?: { force?: boolean }) => void
 }
 
@@ -248,6 +251,12 @@ export function useMoneyTrackerData(): MoneyTrackerState {
   const [signals, setSignals] = useState<Signal[]>([])
   const [monetaryStatus, setMonetaryStatus] = useState<FetchStatus>('idle')
   const [monetaryError, setMonetaryError] = useState<string | null>(null)
+  const [sourceStatus, setSourceStatus] = useState<SourceStatus>({
+    stablecoins: 'idle',
+    monetary: 'idle',
+    defi: 'idle',
+    fearGreed: 'idle',
+  })
   const intervalRef = useRef<NodeJS.Timeout | null>(null)
   // Hold the latest monetary value across refetches so the UI can keep showing
   // the previous value while a new fetch is in flight or has just failed.
@@ -258,15 +267,32 @@ export function useMoneyTrackerData(): MoneyTrackerState {
     setError(null)
     setMonetaryStatus('loading')
     setMonetaryError(null)
+    setSourceStatus({
+      stablecoins: 'loading',
+      monetary: 'loading',
+      defi: 'loading',
+      fearGreed: 'loading',
+    })
 
     const monetaryUrl = opts?.force ? '/api/monetary?force=1' : '/api/monetary'
+    const tracked = <T,>(key: MoneyTrackerSource, request: Promise<T>) =>
+      request.then(
+        (value) => {
+          setSourceStatus((prev) => ({ ...prev, [key]: 'ok' }))
+          return value
+        },
+        (reason) => {
+          setSourceStatus((prev) => ({ ...prev, [key]: 'error' }))
+          throw reason
+        }
+      )
 
     try {
       const [stableRes, monetaryRes, defiRes, fearRes] = await Promise.allSettled([
-        fetchJsonWithTimeout('/api/stablecoins'),
-        fetchJsonWithTimeout(monetaryUrl, MONETARY_FETCH_TIMEOUT),
-        fetchJsonWithTimeout('/api/defi-stats'),
-        fetchJsonWithTimeout('/api/fear-greed'),
+        tracked('stablecoins', fetchJsonWithTimeout('/api/stablecoins')),
+        tracked('monetary', fetchJsonWithTimeout(monetaryUrl, MONETARY_FETCH_TIMEOUT)),
+        tracked('defi', fetchJsonWithTimeout('/api/defi-stats')),
+        tracked('fearGreed', fetchJsonWithTimeout('/api/fear-greed')),
       ])
 
       let newStable: StablecoinData | null = null
@@ -284,6 +310,7 @@ export function useMoneyTrackerData(): MoneyTrackerState {
         monetaryRef.current = newMonetary
         setMonetaryData(newMonetary)
         setMonetaryStatus('ok')
+        setSourceStatus((prev) => ({ ...prev, monetary: 'ok' }))
       } else {
         // Failure / non-success / timeout: preserve previous monetaryData so
         // the user does not see a permanent "-".
@@ -296,6 +323,7 @@ export function useMoneyTrackerData(): MoneyTrackerState {
         // Use cached/previous value for downstream signals where possible.
         newMonetary = monetaryRef.current
         setMonetaryStatus('error')
+        setSourceStatus((prev) => ({ ...prev, monetary: 'error' }))
         console.warn('[useMoneyTrackerData] /api/monetary failed:', reason)
       }
 
@@ -350,6 +378,7 @@ export function useMoneyTrackerData(): MoneyTrackerState {
     signals,
     monetaryStatus,
     monetaryError,
+    sourceStatus,
     refetch: fetchData,
   }
 }

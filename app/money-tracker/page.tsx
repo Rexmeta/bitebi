@@ -35,6 +35,7 @@ const MoneyTrackerPage = () => {
     signals,
     monetaryStatus,
     monetaryError,
+    sourceStatus,
     refetch,
   } = useMoneyTrackerData()
 
@@ -62,7 +63,7 @@ const MoneyTrackerPage = () => {
       return <ErrorState message={error} onRetry={refetch} />
     }
     switch (activeTab) {
-      case 'overview':     return <OverviewTab stablecoinData={stablecoinData} monetaryData={monetaryData} defiStats={defiStats} loading={loading} signals={signals} onRetry={refetch} monetaryStatus={monetaryStatus} monetaryError={monetaryError} />
+      case 'overview':     return <OverviewTab stablecoinData={stablecoinData} monetaryData={monetaryData} defiStats={defiStats} loading={loading} signals={signals} onRetry={refetch} monetaryStatus={monetaryStatus} monetaryError={monetaryError} sourceStatus={sourceStatus} />
       case 'insights':     return <InsightsTab monetaryData={monetaryData} fearGreedData={fearGreedData} stablecoinData={stablecoinData} signals={signals} loading={loading} />
       case 'money-supply': return <MoneySupplyTab stablecoinData={stablecoinData} monetaryData={monetaryData} defiStats={defiStats} loading={loading} onRetry={refetch} />
       case 'metrics':      return <MetricsTab defiStats={defiStats} stablecoinData={stablecoinData} loading={loading} onRetry={refetch} />

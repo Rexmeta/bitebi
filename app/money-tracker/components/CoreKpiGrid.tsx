@@ -80,9 +80,11 @@ function ChangeChip({ label, value }: { label: string; value: number | null }) {
 export default function CoreKpiGrid() {
   const metrics = CORE_METRIC_IDS.map((id) => listMetrics().find(m => m.id === id)).filter(Boolean) as MetricDefinition[]
   const [snapshots, setSnapshots] = useState<Record<string, MetricSnapshot>>({})
+  const [metricProgress, setMetricProgress] = useState({ completed: 0, failed: 0 })
 
   useEffect(() => {
     let cancelled = false
+    setMetricProgress({ completed: 0, failed: 0 })
     const fetchMetric = async (m: MetricDefinition): Promise<MetricSnapshot> => {
       for (let attempt = 0; attempt < 3; attempt += 1) {
         try {
@@ -99,7 +101,19 @@ export default function CoreKpiGrid() {
       return { id: m.id, current: null, history: [] } as MetricSnapshot
     }
 
-    Promise.all(metrics.map(fetchMetric)).then((arr) => {
+    const trackedMetrics = metrics.map((metric) =>
+      fetchMetric(metric).then((snapshot) => {
+        if (!cancelled) {
+          setMetricProgress((prev) => ({
+            completed: prev.completed + 1,
+            failed: prev.failed + (snapshot.current == null ? 1 : 0),
+          }))
+        }
+        return snapshot
+      })
+    )
+
+    Promise.all(trackedMetrics).then((arr) => {
       if (cancelled) return
       const map: Record<string, MetricSnapshot> = {}
       arr.forEach(s => { map[s.id] = s })
@@ -109,9 +123,28 @@ export default function CoreKpiGrid() {
   }, [])
 
   const colors = ['#818cf8', '#34d399', '#f59e0b', '#f472b6', '#22d3ee', '#a78bfa']
+  const metricsLoading = metricProgress.completed < metrics.length
+  const metricPercent = Math.round((metricProgress.completed / metrics.length) * 100)
 
   return (
     <div className="-mx-4 px-4 md:mx-0 md:px-0">
+      {metricsLoading && (
+        <div className="mb-3 rounded-lg border border-purple-400/20 bg-purple-400/5 px-3 py-2" role="status" aria-live="polite">
+          <div className="flex items-center justify-between gap-2 text-xs mb-1.5">
+            <span className="text-purple-100">
+              <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-purple-400 animate-pulse" />
+              핵심 지표 불러오는 중
+            </span>
+            <span className="text-purple-300">
+              {metricProgress.completed}/{metrics.length} 완료
+              {metricProgress.failed > 0 ? ` · ${metricProgress.failed}개 재시도 대기` : ''}
+            </span>
+          </div>
+          <div className="h-1 overflow-hidden rounded-full bg-[#212b3a]">
+            <div className="h-full rounded-full bg-purple-400 transition-all duration-500" style={{ width: `${metricPercent}%` }} />
+          </div>
+        </div>
+      )}
       <div className="flex md:grid md:grid-cols-3 gap-3 md:gap-4 overflow-x-auto md:overflow-visible scrollbar-none snap-x snap-mandatory">
         {metrics.map((m, idx) => {
           const snap = snapshots[m.id]

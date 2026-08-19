@@ -2,7 +2,7 @@
 import React, { useEffect, useRef } from 'react'
 import Link from 'next/link'
 import Chart from 'chart.js/auto'
-import type { StablecoinData, DefiStatsData, Signal, MonetaryData, FetchStatus } from '../hooks/useMoneyTrackerData'
+import type { StablecoinData, DefiStatsData, Signal, MonetaryData, FetchStatus, SourceStatus } from '../hooks/useMoneyTrackerData'
 import { SkeletonCard } from './SkeletonCard'
 import { UpdateTimestamp } from './UpdateTimestamp'
 import CoreKpiGrid from './CoreKpiGrid'
@@ -19,6 +19,7 @@ interface OverviewTabProps {
   onRetry: () => void
   monetaryStatus?: FetchStatus
   monetaryError?: string | null
+  sourceStatus: SourceStatus
 }
 
 // CryptoQuant 스타일 상태 배지
@@ -53,11 +54,20 @@ function DarkCard({ title, icon, children, timestamp, className = '' }: {
   )
 }
 
-export default function OverviewTab({ stablecoinData, monetaryData, defiStats, loading, signals, onRetry, monetaryStatus, monetaryError }: OverviewTabProps) {
+export default function OverviewTab({ stablecoinData, monetaryData, defiStats, loading, signals, onRetry, monetaryStatus, monetaryError, sourceStatus }: OverviewTabProps) {
   const marketCanvasRef = useRef<HTMLCanvasElement>(null)
   const marketChartRef  = useRef<Chart | null>(null)
   const tvlCanvasRef    = useRef<HTMLCanvasElement>(null)
   const tvlChartRef     = useRef<Chart | null>(null)
+  const sourceLabels: Record<keyof SourceStatus, string> = {
+    stablecoins: '스테이블코인',
+    monetary: '통화량',
+    defi: 'DeFi',
+    fearGreed: '심리 지수',
+  }
+  const sourceEntries = Object.entries(sourceStatus) as [keyof SourceStatus, FetchStatus][]
+  const completedSources = sourceEntries.filter(([, status]) => status === 'ok' || status === 'error').length
+  const failedSources = sourceEntries.filter(([, status]) => status === 'error').length
 
   useEffect(() => {
     if (marketChartRef.current) { marketChartRef.current.destroy(); marketChartRef.current = null }
@@ -134,8 +144,11 @@ export default function OverviewTab({ stablecoinData, monetaryData, defiStats, l
   // partial KPIs over an indefinite skeleton — even if monetary failed.
   if (loading && !stablecoinData && !defiStats && !monetaryData) {
     return (
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
-        {[...Array(4)].map((_, i) => <SkeletonCard key={i} />)}
+      <div className="space-y-4">
+        <LoadingProgress sourceEntries={sourceEntries} sourceLabels={sourceLabels} completedSources={completedSources} failedSources={failedSources} />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+          {[...Array(4)].map((_, i) => <SkeletonCard key={i} />)}
+        </div>
       </div>
     )
   }
@@ -213,6 +226,9 @@ export default function OverviewTab({ stablecoinData, monetaryData, defiStats, l
 
   return (
     <div className="space-y-6">
+      {loading && (
+        <LoadingProgress sourceEntries={sourceEntries} sourceLabels={sourceLabels} completedSources={completedSources} failedSources={failedSources} />
+      )}
 
       {/* ── 6-블록 핵심 KPI (벤치마크 기반 신규 그리드) ──────── */}
       <div>
@@ -437,6 +453,43 @@ export default function OverviewTab({ stablecoinData, monetaryData, defiStats, l
             })}
           </div>
         </DarkCard>
+      </div>
+    </div>
+  )
+}
+
+function LoadingProgress({
+  sourceEntries,
+  sourceLabels,
+  completedSources,
+  failedSources,
+}: {
+  sourceEntries: [keyof SourceStatus, FetchStatus][]
+  sourceLabels: Record<keyof SourceStatus, string>
+  completedSources: number
+  failedSources: number
+}) {
+  const percent = Math.round((completedSources / sourceEntries.length) * 100)
+  return (
+    <div className="rounded-xl border border-blue-400/20 bg-blue-400/5 px-4 py-3" role="status" aria-live="polite">
+      <div className="flex items-center justify-between gap-3 mb-2">
+        <div className="flex items-center gap-2 text-sm text-blue-100">
+          <span className="inline-block h-2 w-2 rounded-full bg-blue-400 animate-pulse" />
+          데이터 업데이트 중
+        </div>
+        <span className="text-xs text-blue-300">
+          {completedSources}/{sourceEntries.length} 완료{failedSources > 0 ? ` · ${failedSources}개 실패` : ''}
+        </span>
+      </div>
+      <div className="h-1.5 overflow-hidden rounded-full bg-[#212b3a]">
+        <div className="h-full rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 transition-all duration-500" style={{ width: `${percent}%` }} />
+      </div>
+      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-gray-500">
+        {sourceEntries.map(([key, status]) => (
+          <span key={key} className={status === 'ok' ? 'text-emerald-400' : status === 'error' ? 'text-red-400' : 'text-gray-500'}>
+            {status === 'ok' ? '✓' : status === 'error' ? '!' : '…'} {sourceLabels[key]}
+          </span>
+        ))}
       </div>
     </div>
   )
