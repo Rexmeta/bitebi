@@ -83,14 +83,23 @@ export default function CoreKpiGrid() {
 
   useEffect(() => {
     let cancelled = false
-    Promise.all(metrics.map(async (m) => {
-      try {
-        const r = await fetch(`/api/metric-data/${m.id}`)
-        const j = await r.json()
-        if (j.success) return { id: m.id, current: j.data.current, history: j.data.history || [] } as MetricSnapshot
-      } catch { /* ignore */ }
+    const fetchMetric = async (m: MetricDefinition): Promise<MetricSnapshot> => {
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        try {
+          const r = await fetch(`/api/metric-data/${m.id}`, { cache: 'no-store' })
+          const j = await r.json()
+          if (r.ok && j.success) {
+            return { id: m.id, current: j.data.current, history: j.data.history || [] } as MetricSnapshot
+          }
+        } catch { /* retry transient startup/network failures */ }
+        if (attempt < 2) {
+          await new Promise(resolve => setTimeout(resolve, 350 * (attempt + 1)))
+        }
+      }
       return { id: m.id, current: null, history: [] } as MetricSnapshot
-    })).then((arr) => {
+    }
+
+    Promise.all(metrics.map(fetchMetric)).then((arr) => {
       if (cancelled) return
       const map: Record<string, MetricSnapshot> = {}
       arr.forEach(s => { map[s.id] = s })

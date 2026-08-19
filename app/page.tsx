@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import Image from 'next/image'
-import { useEffect, useState, useMemo } from 'react'
+import { Fragment, useEffect, useState, useMemo } from 'react'
 import AdBanner, { AD_SLOTS } from './components/AdBanner'
 import { HomeJsonLd } from './components/JsonLd'
 import LoadingSpinner from './components/common/LoadingSpinner'
@@ -366,9 +366,8 @@ export default function HomePage() {
                             </tr>
                           ) : (
                             sortedCoins.map((coin, idx) => (
-                              <>
+                              <Fragment key={coin.id}>
                                 <tr
-                                  key={coin.id}
                                   className="border-b border-[#2d333b] hover:bg-[#2a2e35] cursor-pointer"
                                   onClick={() => handleCoinSelect(coin.name)}
                                 >
@@ -399,7 +398,7 @@ export default function HomePage() {
                                     </td>
                                   </tr>
                                 )}
-                              </>
+                              </Fragment>
                             ))
                           )}
                         </tbody>
