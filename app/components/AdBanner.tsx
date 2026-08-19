@@ -92,35 +92,44 @@ export default function AdBanner({
     if (!isVisible || isLoaded) return
 
     const initAd = () => {
+      const width = adRef.current?.getBoundingClientRect().width ?? 0
+      // AdSense throws when a preview iframe has not assigned layout width yet.
+      if (width <= 0) return false
       try {
         const w = window as any
         w.adsbygoogle = w.adsbygoogle || []
         w.adsbygoogle.push({})
         setIsLoaded(true)
+        return true
       } catch (err) {
         console.error('AdSense init error:', err)
+        return false
       }
     }
 
     const w = window as any
+    let pollTimer: ReturnType<typeof setInterval> | undefined
+    let retryTimer: ReturnType<typeof setTimeout> | undefined
     if (w.adsbygoogle) {
-      initAd()
+      if (!initAd()) {
+        retryTimer = setTimeout(() => initAd(), 250)
+      }
     } else {
       // adsbygoogle 스크립트가 아직 로드되지 않은 경우 폴링
-      const timer = setInterval(() => {
+      pollTimer = setInterval(() => {
         if ((window as any).adsbygoogle) {
-          initAd()
-          clearInterval(timer)
+          if (initAd()) clearInterval(pollTimer)
         }
       }, 300)
-      const timeout = setTimeout(() => {
-        clearInterval(timer)
+      retryTimer = setTimeout(() => {
+        if (pollTimer) clearInterval(pollTimer)
         setIsFailed(true)
       }, 8000)
-      return () => {
-        clearInterval(timer)
-        clearTimeout(timeout)
-      }
+    }
+
+    return () => {
+      if (pollTimer) clearInterval(pollTimer)
+      if (retryTimer) clearTimeout(retryTimer)
     }
   }, [isVisible, isLoaded])
 
