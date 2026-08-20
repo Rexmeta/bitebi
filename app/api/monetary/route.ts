@@ -459,7 +459,7 @@ async function fetchFallbackMonetaryData() {
     globalM2History: [] as SeriesPoint[],
     globalM2Estimated: false as boolean,
     globalM2MissingRegions: [] as string[],
-    regionalM2: { eu: 0, jp: 0, uk: 0 } as { eu: number; jp: number; uk: number },
+    regionalM2: { eu: 0, jp: 0, uk: 0, cn: 0, kr: 0 } as { eu: number; jp: number; uk: number; cn: number; kr: number },
     marketIndices: {
       sp500: 0, sp500History: [] as SeriesPoint[],
       nasdaq100: 0, nasdaq100History: [] as SeriesPoint[],
@@ -472,7 +472,7 @@ async function fetchFallbackMonetaryData() {
     fed,
     fx,
     usCsv, ecbEu, jpCsv, ukBoe,
-    usWb, euWb, jpWb, ukWb,
+    usWb, euWb, jpWb, ukWb, cnWb, krWb,
     spx, ndx, xau,
   ] = await Promise.all([
     fetchFedFundsNYFed(),
@@ -487,6 +487,8 @@ async function fetchFallbackMonetaryData() {
     fetchWorldBankBroadMoneyUSD('EMU', 'eu'),
     fetchWorldBankBroadMoneyUSD('JPN', 'jp'),
     fetchWorldBankBroadMoneyUSD('GBR', 'uk'),
+    fetchWorldBankBroadMoneyUSD('CHN', 'cn'),
+    fetchWorldBankBroadMoneyUSD('KOR', 'kr'),
     fetchYahooDaily('^GSPC', 'spx'),
     fetchYahooDaily('^NDX', 'ndx'),
     fetchYahooDaily('GC=F', 'xau'),
@@ -543,10 +545,18 @@ async function fetchFallbackMonetaryData() {
     ukSeries = ukWb
   }
 
+  // China and South Korea are shown in the regional comparison.
+  // World Bank broad money is annual, so these values are intentionally
+  // presented as the latest available USD-converted observation.
+  const cnSeries = cnWb
+  const krSeries = krWb
+
   fallback.regionalM2 = {
     eu: euSeries.length ? euSeries[euSeries.length - 1].value : 0,
     jp: jpSeries.length ? jpSeries[jpSeries.length - 1].value : 0,
     uk: ukSeries.length ? ukSeries[ukSeries.length - 1].value : 0,
+    cn: cnSeries.length ? cnSeries[cnSeries.length - 1].value : 0,
+    kr: krSeries.length ? krSeries[krSeries.length - 1].value : 0,
   }
 
   // Global M2 — aggregate by month with carry-forward + proxy fill so that
@@ -611,7 +621,7 @@ async function buildMonetaryData() {
     globalM2History: [],
     globalM2Estimated: false,
     globalM2MissingRegions: [] as string[],
-    regionalM2: { eu: 0, jp: 0, uk: 0 },
+    regionalM2: { eu: 0, jp: 0, uk: 0, cn: 0, kr: 0 },
     marketIndices: { sp500: 0, sp500History: [], nasdaq100: 0, nasdaq100History: [], gold: 0, goldHistory: [] },
     lastUpdated: new Date().toISOString(),
     hasFredKey: !!useKey,
@@ -703,6 +713,8 @@ async function buildMonetaryData() {
       eu: euHistory.length ? euHistory[euHistory.length - 1].value : 0,
       jp: jpHistory.length ? jpHistory[jpHistory.length - 1].value : 0,
       uk: ukHistory.length ? ukHistory[ukHistory.length - 1].value : 0,
+      cn: 0,
+      kr: 0,
     }
 
     data.marketIndices = {
@@ -721,7 +733,8 @@ async function buildMonetaryData() {
       !data.globalM2History?.length ||
       !data.marketIndices.sp500History?.length ||
       !data.marketIndices.nasdaq100History?.length ||
-      !data.marketIndices.goldHistory?.length
+      !data.marketIndices.goldHistory?.length ||
+      !data.regionalM2.cn || !data.regionalM2.kr
 
     if (needsBackfill) {
       console.log('[monetary] Partial FRED data → backfilling with free APIs')
@@ -741,8 +754,12 @@ async function buildMonetaryData() {
       }
       if (!data.globalM2History?.length && fb.globalM2History.length) data.globalM2History = fb.globalM2History
 
-      const regMissing = ((data.regionalM2.eu || 0) + (data.regionalM2.jp || 0) + (data.regionalM2.uk || 0)) <= 0
+      const regMissing = ((data.regionalM2.eu || 0) + (data.regionalM2.jp || 0) + (data.regionalM2.uk || 0) + (data.regionalM2.cn || 0) + (data.regionalM2.kr || 0)) <= 0
       if (regMissing) data.regionalM2 = fb.regionalM2
+      else {
+        if (!data.regionalM2.cn) data.regionalM2.cn = fb.regionalM2.cn
+        if (!data.regionalM2.kr) data.regionalM2.kr = fb.regionalM2.kr
+      }
 
       if (!data.marketIndices.sp500History.length && fb.marketIndices.sp500History.length) {
         data.marketIndices.sp500 = fb.marketIndices.sp500

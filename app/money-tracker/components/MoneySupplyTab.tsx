@@ -238,6 +238,8 @@ export default function MoneySupplyTab({ stablecoinData, monetaryData, defiStats
     { name: '유로존 (EU)',   value: regional?.eu || null, color: 'bg-indigo-500' },
     { name: '일본 (JP)',     value: regional?.jp || null, color: 'bg-cyan-500' },
     { name: '영국 (UK)',     value: regional?.uk || null, color: 'bg-violet-500' },
+    { name: '중국 (CN)',     value: regional?.cn || null, color: 'bg-red-500' },
+    { name: '한국 (KR)',     value: regional?.kr || null, color: 'bg-rose-400' },
   ].filter(r => r.value != null)
 
   // Prefer API-computed global M2 (FRED 합산 또는 fallback proxy).

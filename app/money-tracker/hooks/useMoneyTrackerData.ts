@@ -24,7 +24,7 @@ export interface MonetaryData {
   globalM2History: { date: string; value: number }[]
   globalM2Estimated?: boolean
   globalM2MissingRegions?: string[]
-  regionalM2: { eu: number; jp: number; uk: number }
+  regionalM2: { eu: number; jp: number; uk: number; cn: number; kr: number }
   marketIndices: MarketIndexData
   lastUpdated: string
   hasFredKey: boolean
