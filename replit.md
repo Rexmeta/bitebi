@@ -57,6 +57,7 @@ app/
 │   ├── components/      # OverviewTab, CoreKpiGrid, KoreaPulse, Watchlist, SignalHistoryPanel, MoneySupplyTab, MetricsTab, MacroTab, AnalysisTab, ApisTab, SkeletonCard, ErrorState, UpdateTimestamp
 │   ├── hooks/           # useMoneyTrackerData (통합 데이터 fetching + 자동 새로고침 + 신호 생성)
 │   ├── [metric]/        # 지표별 SEO 단독 페이지 (/money-tracker/<metric-id>) — KPI 카드, 차트, 정의/계산식, 임베드 코드, 관련 지표
+│   ├── global-equity/   # 국가별 세계 주식시장 시총과 세계 기준 점유율 비교
 │   ├── korea/           # Korea Pulse: 김치프리미엄 + 업비트/빗썸 거래대금/점유율 + KRW 마켓 상승률
 │   └── compare/         # 두 지표 오버레이 + 피어슨 + 리드-래그 비교 차트 (URL 공유 가능)
 ├── embed/[metric]/      # 외부 사이트 임베드용 경량 차트 (iframe 친화)
@@ -100,6 +101,7 @@ app/
 - Watchlist + threshold alerts use browser `localStorage` (`mt_watchlist_v1`) and the Notification API for foreground UX, and are also synced to the backend via a lightweight device token (`mt_device_token_v1`). Server records are persisted at `data/watchlists.json` (`lib/watchlistStore.ts`). The cron-style route `GET /api/watchlist-cron` (intended to be hit every ~5 min by Replit Scheduled Deployments / GitHub Actions) evaluates every watched item, dispatches email via Resend (`lib/notify.ts → sendEmail`) and Telegram via the Bot API (`sendTelegram`), and applies a 6-hour per-(token,metric) cooldown to avoid spam. Authorization via `CRON_SECRET` (query `?secret=` or `Authorization: Bearer`).
 - Watchlist API: `GET/POST/DELETE /api/watchlist`, all requiring an `x-device-token` header (16–128 char URL-safe). POST body accepts `{ items, email, telegramChatId }` and validates each item against `lib/metrics.ts`.
 - Compare tool (`/money-tracker/compare?a=...&b=...`) computes Pearson correlation and best ±30 day lead-lag and writes selections to the URL for sharing.
+- Global equity page (`/money-tracker/global-equity`) compares country market-cap share against the World Bank world total. Values are the latest annual listed-domestic-company market caps, not real-time exchange data.
 - `lib/analytics.ts` exposes `trackEvent(name, params)` that forwards to GA4 (`gtag`) and GTM `dataLayer`. Used by KPI grid card clicks and the export buttons.
 
 ## Development Notes

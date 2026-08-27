@@ -239,6 +239,7 @@ export default function OverviewTab({ stablecoinData, monetaryData, defiStats, l
           <div className="flex items-center gap-2 text-xs">
             <Link href="/money-tracker/korea" className="px-2.5 py-1 rounded-lg bg-[#21262d] hover:bg-[#30363d] text-gray-200 border border-[#30363d]">🇰🇷 Korea Pulse</Link>
             <Link href="/money-tracker/compare" className="px-2.5 py-1 rounded-lg bg-[#21262d] hover:bg-[#30363d] text-gray-200 border border-[#30363d]">📊 비교 차트</Link>
+          <Link href="/money-tracker/global-equity" className="px-2.5 py-1 rounded-lg bg-cyan-400/10 hover:bg-cyan-400/20 text-cyan-300 border border-cyan-400/30">🌍 세계 주식 시총</Link>
           </div>
         </div>
         <CoreKpiGrid />

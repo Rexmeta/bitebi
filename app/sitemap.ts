@@ -66,6 +66,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/social`, lastModified: new Date(), changeFrequency: 'hourly', priority: 0.8 },
     { url: `${SITE_URL}/stablecoins`, lastModified: new Date(), changeFrequency: 'daily', priority: 0.7 },
     { url: `${SITE_URL}/money-tracker`, lastModified: new Date(), changeFrequency: 'daily', priority: 0.7 },
+    { url: `${SITE_URL}/money-tracker/global-equity`, lastModified: new Date(), changeFrequency: 'daily', priority: 0.7 },
     { url: `${SITE_URL}/youtube`, lastModified: new Date(), changeFrequency: 'hourly', priority: 0.6 },
     { url: `${SITE_URL}/fear-greed`, lastModified: new Date(), changeFrequency: 'hourly', priority: 0.8 },
     { url: `${SITE_URL}/whale-tracker`, lastModified: new Date(), changeFrequency: 'hourly', priority: 0.7 },

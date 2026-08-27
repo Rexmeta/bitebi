@@ -43,7 +43,17 @@ const withPWA = require('next-pwa')({
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  allowedDevOrigins: ['127.0.0.1', 'localhost', '**.replit.dev', '**.repl.co'],
+  // Replit serves the preview through a proxied iframe. Keep both the
+  // workspace domain and the local preview origin allowed for HMR.
+  allowedDevOrigins: [
+    'localhost:5000',
+    'localhost',
+    '127.0.0.1:5000',
+    '127.0.0.1',
+    process.env.REPLIT_DEV_DOMAIN,
+    '*.replit.dev',
+    '*.repl.co',
+  ].filter(Boolean),
   webpack: (config, { dev }) => {
     if (dev) {
       config.watchOptions = {
