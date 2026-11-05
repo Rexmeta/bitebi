@@ -9,7 +9,7 @@ Next.js 15 기반 암호화폐 정보 통합 플랫폼. 실시간 뉴스, 코인
 - **Styling**: Tailwind CSS v4
 - **Charts**: Chart.js + react-chartjs-2
 - **PWA**: next-pwa
-- **Blockchain**: Alchemy SDK (이더리움 고래 트래킹)
+- **Blockchain**: Alchemy JSON-RPC via fetch (이더리움 고래 트래킹)
 - **Ads**: Google AdSense
 
 ## Project Structure
@@ -67,7 +67,7 @@ app/
 ```
 
 ## Environment Variables
-- `ALCHEMY_API_KEY` — Alchemy SDK API key for whale transaction tracking (server-side only)
+- `ALCHEMY_API_KEY` — Alchemy JSON-RPC API key for whale transaction tracking (server-side only)
 - `FRED_API_KEY` — (Optional) FRED API key for US M2 money supply and Federal Funds Rate data. Free at https://fred.stlouisfed.org/docs/api/api_key.html
 - `RESEND_API_KEY` — (Optional) Resend API key used by `/api/watchlist-cron` to send threshold-breach emails. When unset, email dispatch is silently skipped.
 - `RESEND_FROM` — (Optional) Verified Resend sender, e.g. `Bitebi Alerts <alerts@yourdomain.com>`. Defaults to `Bitebi Alerts <alerts@bitebi.app>`.

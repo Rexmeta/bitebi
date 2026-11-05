@@ -17,15 +17,14 @@
     "@types/chart.js": "^4.0.1",
     "@types/d3": "^7.4.3",
     "@types/d3-cloud": "^1.2.9",
-    "alchemy-sdk": "^3.5.9",
-    "axios": "^1.9.0",
+    "axios": "^1.21.0",
     "chart.js": "^4.4.9",
     "d3": "^7.9.0",
     "d3-cloud": "^1.2.7",
     "date-fns": "^3.3.1",
-    "fast-xml-parser": "^5.2.3",
-    "lodash": "^4.17.21",
-    "next": "^15.5.14",
+    "fast-xml-parser": "^5.12.0",
+    "lodash": "^4.18.1",
+    "next": "^15.5.29",
     "next-pwa": "^5.6.0",
     "openai": "^4.98.0",
     "react": "^19.0.0",
@@ -34,15 +33,32 @@
     "rss-parser": "^3.13.0",
     "telegraf": "^4.15.3"
   },
+  "overrides": {
+    "postcss": "^8.5.32",
+    "sharp": "^0.35.5",
+    "next-pwa": {
+      "babel-loader": "^9.2.1",
+      "workbox-webpack-plugin": "^7.4.1",
+      "workbox-window": "^7.4.1"
+    },
+    "workbox-build": {
+      "glob": "^14.0.3"
+    },
+    "@rollup/plugin-node-resolve": {
+      "deepmerge": "4.1.1"
+    }
+  },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@types/lodash": "^4.14.202",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "ajv": "^8.20.0",
     "tailwindcss": "^4",
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
-    "typescript": "^5"
+    "typescript": "^5",
+    "webpack": "^5.112.2"
   }
 }

@@ -1,0 +1,1 @@
+- [Dependency maintenance](dependency-maintenance.md) — npm may reuse installed versions when regenerating a lockfile; avoid concurrent Next.js build/dev output.
