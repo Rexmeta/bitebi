@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "check:preview": "node scripts/check-preview.js",
     "generate": "ts-node --project tsconfig.scripts.json scripts/generate-daily-content.ts",
     "generate:daily": "ts-node --project tsconfig.scripts.json scripts/generate-daily-content.ts --types=daily,brief",
     "generate:all": "ts-node --project tsconfig.scripts.json scripts/generate-daily-content.ts --types=all",
