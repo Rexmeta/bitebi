@@ -3,8 +3,13 @@ const http = require('node:http')
 const https = require('node:https')
 
 const previewPort = Number(process.env.PREVIEW_PORT || 5000)
+const replitPreviewUrl = process.env.REPLIT_DEV_DOMAIN
+  ? `https://${process.env.REPLIT_DEV_DOMAIN}/`
+  : undefined
 const previewUrl = new URL(
-  process.env.PREVIEW_URL || `http://127.0.0.1:${previewPort}/`,
+  process.env.PREVIEW_URL ||
+    replitPreviewUrl ||
+    `http://127.0.0.1:${previewPort}/`,
 )
 const previewOrigin =
   process.env.PREVIEW_ORIGIN ||
@@ -112,7 +117,52 @@ async function main() {
       process.exitCode = 1
       return
     }
+  }
 
+  const withOrigin = await requestHomePage(previewOrigin)
+  if (!withOrigin.error && withOrigin.status === 200) {
+    console.log(
+      `Preview home page check passed: HTTP 200 at ${withOrigin.url}` +
+        (replitPreviewUrl ? ' through the Replit preview proxy' : '') +
+        (previewOrigin ? ` (origin ${previewOrigin})` : ''),
+    )
+  } else {
+    const withoutOrigin = previewOrigin
+      ? await requestHomePage(undefined)
+      : withOrigin
+
+    if (previewOrigin && !withoutOrigin.error && withoutOrigin.status === 200) {
+      const result = withOrigin.error
+        ? formatError(withOrigin.error)
+        : `HTTP ${withOrigin.status}`
+      console.error(
+        `Preview origin check failed: the page works without an Origin header (HTTP 200), but failed for ${previewOrigin} (${result}). Check next.config.js allowedDevOrigins and the Replit preview domain.`,
+      )
+    } else if (replitPreviewUrl) {
+      const result = withOrigin.error
+        ? formatError(withOrigin.error)
+        : `HTTP ${withOrigin.status}`
+      console.error(
+        `Replit preview proxy check failed for ${previewUrl.origin}: the home page did not return HTTP 200 (${result}${withOrigin.url ? ` at ${withOrigin.url}` : ''}). Confirm the Replit preview domain is correct, the application is running on port ${previewPort}, and the preview proxy routes to that port.`,
+      )
+    } else if (withOrigin.error && withoutOrigin.error) {
+      console.error(
+        `Preview check could not reach ${previewUrl.origin}: ${formatError(withOrigin.error)}. Start the configured application workflow and confirm it listens on port ${previewPort}.`,
+      )
+    } else {
+      const result = withOrigin.error
+        ? formatError(withOrigin.error)
+        : `HTTP ${withOrigin.status}`
+      console.error(
+        `Preview home page did not return HTTP 200 at ${previewUrl.origin} (got ${result}${withOrigin.url ? ` at ${withOrigin.url}` : ''}). Check that the app is serving the home page on port ${previewPort}.`,
+      )
+    }
+    process.exitCode = 1
+    return
+  }
+
+  if (previewOrigin) {
+    const expectedOrigin = new URL(previewOrigin).origin
     const hmrResult = await checkHmrWebSocket(expectedOrigin)
     if (!hmrResult.ok) {
       console.error(
@@ -128,45 +178,6 @@ async function main() {
       'Preview HMR WebSocket check skipped: set PREVIEW_ORIGIN or REPLIT_DEV_DOMAIN to verify the Replit preview origin.',
     )
   }
-
-  const withOrigin = await requestHomePage(previewOrigin)
-  if (!withOrigin.error && withOrigin.status === 200) {
-    console.log(
-      `Preview check passed: ${previewUrl.hostname}:${previewUrl.port || (previewUrl.protocol === 'https:' ? 443 : 80)} returned HTTP 200 at ${withOrigin.url}` +
-        (previewOrigin ? ` (origin ${previewOrigin})` : ''),
-    )
-    return
-  }
-
-  const withoutOrigin = previewOrigin
-    ? await requestHomePage(undefined)
-    : withOrigin
-
-  if (withOrigin.error && withoutOrigin.error) {
-    console.error(
-      `Preview check could not reach ${previewUrl.hostname}:${previewUrl.port || (previewUrl.protocol === 'https:' ? 443 : 80)}: ${formatError(withOrigin.error)}. Start the configured application workflow and confirm it listens on port ${previewPort}.`,
-    )
-  } else if (
-    previewOrigin &&
-    !withoutOrigin.error &&
-    withoutOrigin.status === 200
-  ) {
-    const result = withOrigin.error
-      ? formatError(withOrigin.error)
-      : `HTTP ${withOrigin.status}`
-    console.error(
-      `Preview origin check failed: the page works without an Origin header (HTTP 200), but failed for ${previewOrigin} (${result}). Check next.config.js allowedDevOrigins and the Replit preview domain.`,
-    )
-  } else {
-    const result = withOrigin.error
-      ? formatError(withOrigin.error)
-      : `HTTP ${withOrigin.status}`
-    console.error(
-      `Preview home page did not return HTTP 200 on ${previewUrl.hostname}:${previewUrl.port || (previewUrl.protocol === 'https:' ? 443 : 80)} (got ${result}${withOrigin.url ? ` at ${withOrigin.url}` : ''}). Check that the app is serving the home page on port ${previewPort}.`,
-    )
-  }
-
-  process.exitCode = 1
 }
 
 main()
