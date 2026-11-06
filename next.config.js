@@ -77,17 +77,12 @@ const nextConfig = {
   async headers() {
     return []
   },
-  async redirects() {
+  async rewrites() {
     return [
       {
         source: '/',
         destination: '/money-tracker',
-        permanent: false,
       },
-    ]
-  },
-  async rewrites() {
-    return [
       {
         source: '/stablecoin',
         destination: '/stablecoins'
