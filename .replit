@@ -6,6 +6,8 @@ channel = "stable-25_05"
 
 [deployment]
 run = ["sh", "-c", "npm run dev"]
+deploymentTarget = "gce"
+ignorePorts = false
 
 [[ports]]
 localPort = 5000
