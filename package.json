@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "check:preview": "node scripts/check-preview.js",
+    "check:production": "node scripts/check-production.js",
     "check:deployment": "node --test scripts/check-deployment.test.js && node scripts/check-deployment.js",
     "generate": "ts-node --project tsconfig.scripts.json scripts/generate-daily-content.ts",
     "generate:daily": "ts-node --project tsconfig.scripts.json scripts/generate-daily-content.ts --types=daily,brief",
