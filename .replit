@@ -54,6 +54,16 @@ task = "shell.exec"
 args = "npm run check:preview"
 
 [workflows.workflow.metadata]
+
+[[workflows.workflow]]
+name = "deployment-check"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "npm run check:deployment"
+
+[workflows.workflow.metadata]
 isValidation = true
 
 [postMerge]
