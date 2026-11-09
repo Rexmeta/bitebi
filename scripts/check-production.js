@@ -95,16 +95,23 @@ function waitForServer(server, url) {
   })
 }
 
-async function checkRoute(baseUrl, route) {
+async function checkRoute(baseUrl, route, expectedContentType) {
   const url = new URL(route, baseUrl)
   const response = await fetch(url, {
     redirect: 'manual',
     signal: AbortSignal.timeout(requestTimeoutMs),
   })
+  const contentType = response.headers.get('content-type') || ''
   await response.body?.cancel()
 
   if (response.status !== 200) {
     throw new Error(`Expected HTTP 200 at ${route}, received HTTP ${response.status}.`)
+  }
+
+  if (expectedContentType && !expectedContentType.test(contentType)) {
+    throw new Error(
+      `Expected a useful content type at ${route}, received "${contentType || 'none'}".`,
+    )
   }
 
   console.log(`Production route check passed: HTTP 200 at ${route}`)
@@ -144,6 +151,8 @@ async function main() {
     await waitForServer(server, `${baseUrl}/`)
     await checkRoute(baseUrl, '/')
     await checkRoute(baseUrl, '/money-tracker')
+    await checkRoute(baseUrl, '/sw.js', /(?:javascript|ecmascript)/i)
+    await checkRoute(baseUrl, '/manifest.webmanifest', /(?:manifest\+json|json)/i)
   } finally {
     await stopServer(server)
   }
