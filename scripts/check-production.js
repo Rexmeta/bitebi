@@ -117,6 +117,84 @@ async function checkRoute(baseUrl, route, expectedContentType) {
   console.log(`Production route check passed: HTTP 200 at ${route}`)
 }
 
+function getHomepageAssetUrls(html, homepageUrl) {
+  const urls = new Set()
+  const tags = html.matchAll(/<(script|link)\b[^>]*>/gi)
+
+  for (const [tag, tagName] of tags) {
+    const attributes = new Map()
+    const attributePattern =
+      /([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g
+    let match
+
+    while ((match = attributePattern.exec(tag))) {
+      attributes.set(
+        match[1].toLowerCase(),
+        (match[2] ?? match[3] ?? match[4] ?? '').replace(/&amp;/g, '&'),
+      )
+    }
+
+    const assetPath =
+      tagName.toLowerCase() === 'script'
+        ? attributes.get('src')
+        : attributes.get('href')
+    const isStylesheet =
+      tagName.toLowerCase() === 'link' &&
+      (attributes.get('rel') || '').toLowerCase().split(/\s+/).includes('stylesheet')
+
+    if (assetPath && (tagName.toLowerCase() === 'script' || isStylesheet)) {
+      urls.add(new URL(assetPath, homepageUrl).href)
+    }
+  }
+
+  return [...urls]
+}
+
+async function checkHomepageAssets(baseUrl) {
+  const homepageUrl = new URL('/', baseUrl)
+  const response = await fetch(homepageUrl, {
+    redirect: 'manual',
+    signal: AbortSignal.timeout(requestTimeoutMs),
+  })
+
+  if (response.status !== 200) {
+    await response.body?.cancel()
+    throw new Error(
+      `Could not inspect homepage assets: expected HTTP 200 at /, received HTTP ${response.status}.`,
+    )
+  }
+
+  const html = await response.text()
+  const assetUrls = getHomepageAssetUrls(html, homepageUrl)
+
+  if (assetUrls.length === 0) {
+    throw new Error('Could not inspect homepage assets: no JavaScript or stylesheet assets were referenced.')
+  }
+
+  for (const assetUrl of assetUrls) {
+    let assetResponse
+    try {
+      assetResponse = await fetch(assetUrl, {
+        redirect: 'manual',
+        signal: AbortSignal.timeout(requestTimeoutMs),
+      })
+    } catch (error) {
+      throw new Error(
+        `Homepage asset check failed: could not load required asset ${assetUrl}: ${error.message}`,
+      )
+    }
+
+    const status = assetResponse.status
+    await assetResponse.body?.cancel()
+    if (status !== 200) {
+      throw new Error(
+        `Homepage asset check failed: required asset ${assetUrl} returned HTTP ${status}; expected HTTP 200.`,
+      )
+    }
+    console.log(`Homepage asset check passed: HTTP 200 at ${assetUrl}`)
+  }
+}
+
 async function stopServer(server) {
   if (server.exitCode !== null || server.signalCode !== null) return
 
@@ -150,6 +228,7 @@ async function main() {
   try {
     await waitForServer(server, `${baseUrl}/`)
     await checkRoute(baseUrl, '/')
+    await checkHomepageAssets(baseUrl)
     await checkRoute(baseUrl, '/money-tracker')
     await checkRoute(baseUrl, '/sw.js', /(?:javascript|ecmascript)/i)
     await checkRoute(baseUrl, '/manifest.webmanifest', /(?:manifest\+json|json)/i)
@@ -158,7 +237,11 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  console.error(`Production smoke check failed: ${error.message}`)
-  process.exitCode = 1
-})
+module.exports = { checkHomepageAssets, getHomepageAssetUrls }
+
+if (require.main === module) {
+  main().catch((error) => {
+    console.error(`Production smoke check failed: ${error.message}`)
+    process.exitCode = 1
+  })
+}
