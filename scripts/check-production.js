@@ -117,8 +117,8 @@ async function checkRoute(baseUrl, route, expectedContentType) {
   console.log(`Production route check passed: HTTP 200 at ${route}`)
 }
 
-function getPageAssetUrls(html, pageUrl) {
-  const urls = new Set()
+function getPageAssets(html, pageUrl) {
+  const assets = new Map()
   const tags = html.matchAll(/<(script|link)\b[^>]*>/gi)
 
   for (const [tag, tagName] of tags) {
@@ -138,19 +138,31 @@ function getPageAssetUrls(html, pageUrl) {
       tagName.toLowerCase() === 'script'
         ? attributes.get('src')
         : attributes.get('href')
+    const isScript = tagName.toLowerCase() === 'script'
     const isStylesheet =
       tagName.toLowerCase() === 'link' &&
       (attributes.get('rel') || '').toLowerCase().split(/\s+/).includes('stylesheet')
 
-    if (assetPath && (tagName.toLowerCase() === 'script' || isStylesheet)) {
-      urls.add(new URL(assetPath, pageUrl).href)
+    if (assetPath && (isScript || isStylesheet)) {
+      const url = new URL(assetPath, pageUrl).href
+      assets.set(url, {
+        url,
+        kind: isScript ? 'JavaScript' : 'CSS',
+        expectedContentType: isScript
+          ? /^(?:application|text)\/(?:x-)?(?:javascript|ecmascript)$/i
+          : /^text\/css$/i,
+      })
     }
   }
 
-  return [...urls]
+  return [...assets.values()]
 }
 
-async function checkPageAssets(baseUrl, pagePath, pageName) {
+function getPageAssetUrls(html, pageUrl) {
+  return getPageAssets(html, pageUrl).map((asset) => asset.url)
+}
+
+async function checkPageAssets(baseUrl, pagePath, pageName, validateContentTypes = false) {
   const pageUrl = new URL(pagePath, baseUrl)
   const response = await fetch(pageUrl, {
     redirect: 'manual',
@@ -165,15 +177,16 @@ async function checkPageAssets(baseUrl, pagePath, pageName) {
   }
 
   const html = await response.text()
-  const assetUrls = getPageAssetUrls(html, pageUrl)
+  const assets = getPageAssets(html, pageUrl)
 
-  if (assetUrls.length === 0) {
+  if (assets.length === 0) {
     throw new Error(
       `Could not inspect ${pageName} assets: no JavaScript or stylesheet assets were referenced.`,
     )
   }
 
-  for (const assetUrl of assetUrls) {
+  for (const asset of assets) {
+    const { url: assetUrl } = asset
     let assetResponse
     try {
       assetResponse = await fetch(assetUrl, {
@@ -187,18 +200,31 @@ async function checkPageAssets(baseUrl, pagePath, pageName) {
     }
 
     const status = assetResponse.status
+    const contentType = assetResponse.headers.get('content-type') || ''
     await assetResponse.body?.cancel()
     if (status !== 200) {
       throw new Error(
         `${pageName} asset check failed: required asset ${assetUrl} returned HTTP ${status}; expected HTTP 200.`,
       )
     }
-    console.log(`${pageName} asset check passed: HTTP 200 at ${assetUrl}`)
+    if (
+      validateContentTypes &&
+      !asset.expectedContentType.test(contentType.split(';', 1)[0].trim())
+    ) {
+      throw new Error(
+        `${pageName} asset check failed: expected ${asset.kind} content type at ${assetUrl}, received "${contentType || 'none'}".`,
+      )
+    }
+    console.log(
+      validateContentTypes
+        ? `${pageName} asset check passed: HTTP 200 with ${asset.kind} content type at ${assetUrl}`
+        : `${pageName} asset check passed: HTTP 200 at ${assetUrl}`,
+    )
   }
 }
 
 async function checkHomepageAssets(baseUrl) {
-  return checkPageAssets(baseUrl, '/', 'Homepage')
+  return checkPageAssets(baseUrl, '/', 'Homepage', true)
 }
 
 async function checkMoneyTrackerAssets(baseUrl) {

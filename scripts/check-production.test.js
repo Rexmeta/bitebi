@@ -48,13 +48,51 @@ test('requests every homepage script and stylesheet asset', async (t) => {
       )
       return
     }
-    response.writeHead(200)
+    response.writeHead(200, {
+      'content-type': request.url.endsWith('.css') ? 'text/css; charset=utf-8' : 'text/javascript; charset=utf-8',
+    })
     response.end('asset')
   })
   t.after(server.close)
 
   await checkHomepageAssets(server.baseUrl)
   assert.deepEqual(requestedPaths, ['/', '/app.js', '/site.css'])
+})
+
+test('rejects homepage JavaScript assets served as HTML', async (t) => {
+  const server = await startServer((request, response) => {
+    if (request.url === '/') {
+      response.writeHead(200, { 'content-type': 'text/html' })
+      response.end('<script src="/app.js"></script>')
+      return
+    }
+    response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+    response.end('<html>proxy error</html>')
+  })
+  t.after(server.close)
+
+  await assert.rejects(
+    checkHomepageAssets(server.baseUrl),
+    /expected JavaScript content type at http:\/\/127\.0\.0\.1:\d+\/app\.js, received "text\/html; charset=utf-8"/,
+  )
+})
+
+test('rejects homepage stylesheet assets served as HTML', async (t) => {
+  const server = await startServer((request, response) => {
+    if (request.url === '/') {
+      response.writeHead(200, { 'content-type': 'text/html' })
+      response.end('<link rel="stylesheet" href="/site.css">')
+      return
+    }
+    response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+    response.end('<html>proxy error</html>')
+  })
+  t.after(server.close)
+
+  await assert.rejects(
+    checkHomepageAssets(server.baseUrl),
+    /expected CSS content type at http:\/\/127\.0\.0\.1:\d+\/site\.css, received "text\/html; charset=utf-8"/,
+  )
 })
 
 test('reports a clear error when a referenced homepage asset is missing', async (t) => {
