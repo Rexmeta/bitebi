@@ -1,7 +1,11 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const http = require('node:http')
-const { checkHomepageAssets, getHomepageAssetUrls } = require('./check-production')
+const {
+  checkHomepageAssets,
+  checkMoneyTrackerAssets,
+  getPageAssetUrls,
+} = require('./check-production')
 
 function startServer(handler) {
   const server = http.createServer(handler)
@@ -19,8 +23,8 @@ function startServer(handler) {
   })
 }
 
-test('finds script and stylesheet assets referenced by the homepage', () => {
-  const urls = getHomepageAssetUrls(
+test('finds script and stylesheet assets referenced by a page', () => {
+  const urls = getPageAssetUrls(
     `<script defer src="/_next/app.js"></script>
      <link href="/_next/site.css?version=1&amp;mode=prod" rel="stylesheet">
      <link rel="icon" href="/icon.png">`,
@@ -68,5 +72,47 @@ test('reports a clear error when a referenced homepage asset is missing', async 
   await assert.rejects(
     checkHomepageAssets(server.baseUrl),
     /required asset http:\/\/127\.0\.0\.1:\d+\/missing\.js returned HTTP 404; expected HTTP 200/,
+  )
+})
+
+test('requests JavaScript and stylesheet assets referenced by the money tracker page', async (t) => {
+  const requestedPaths = []
+  const server = await startServer((request, response) => {
+    requestedPaths.push(request.url)
+    if (request.url === '/money-tracker') {
+      response.writeHead(200, { 'content-type': 'text/html' })
+      response.end(
+        '<script defer src="/_next/money-tracker.js"></script><link rel="stylesheet" href="/_next/money-tracker.css">',
+      )
+      return
+    }
+    response.writeHead(200)
+    response.end('asset')
+  })
+  t.after(server.close)
+
+  await checkMoneyTrackerAssets(server.baseUrl)
+  assert.deepEqual(requestedPaths, [
+    '/money-tracker',
+    '/_next/money-tracker.js',
+    '/_next/money-tracker.css',
+  ])
+})
+
+test('reports the URL and status when a money tracker asset is missing', async (t) => {
+  const server = await startServer((request, response) => {
+    if (request.url === '/money-tracker') {
+      response.writeHead(200, { 'content-type': 'text/html' })
+      response.end('<script src="/_next/missing-money-tracker.js"></script>')
+      return
+    }
+    response.writeHead(404)
+    response.end('not found')
+  })
+  t.after(server.close)
+
+  await assert.rejects(
+    checkMoneyTrackerAssets(server.baseUrl),
+    /Money tracker page asset check failed: required asset http:\/\/127\.0\.0\.1:\d+\/_next\/missing-money-tracker\.js returned HTTP 404; expected HTTP 200/,
   )
 })
