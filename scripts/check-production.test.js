@@ -5,6 +5,7 @@ const {
   checkHomepageAssets,
   checkMoneyTrackerAssets,
   checkMetricDetailAssets,
+  checkStablecoinDetailAssets,
   getPageAssetUrls,
 } = require('./check-production')
 
@@ -195,5 +196,47 @@ test('reports the URL and status when a metric detail asset is missing', async (
   await assert.rejects(
     checkMetricDetailAssets(server.baseUrl),
     /Metric detail page asset check failed: required asset http:\/\/127\.0\.0\.1:\d+\/_next\/missing-metric-detail\.js returned HTTP 404; expected HTTP 200/,
+  )
+})
+
+test('requests JavaScript and stylesheet assets referenced by a stablecoin detail page', async (t) => {
+  const requestedPaths = []
+  const server = await startServer((request, response) => {
+    requestedPaths.push(request.url)
+    if (request.url === '/stablecoins/usdt') {
+      response.writeHead(200, { 'content-type': 'text/html' })
+      response.end(
+        '<script defer src="/_next/stablecoin-detail.js"></script><link rel="stylesheet" href="/_next/stablecoin-detail.css">',
+      )
+      return
+    }
+    response.writeHead(200)
+    response.end('asset')
+  })
+  t.after(server.close)
+
+  await checkStablecoinDetailAssets(server.baseUrl)
+  assert.deepEqual(requestedPaths, [
+    '/stablecoins/usdt',
+    '/_next/stablecoin-detail.js',
+    '/_next/stablecoin-detail.css',
+  ])
+})
+
+test('reports the URL and status when a stablecoin detail asset is missing', async (t) => {
+  const server = await startServer((request, response) => {
+    if (request.url === '/stablecoins/usdt') {
+      response.writeHead(200, { 'content-type': 'text/html' })
+      response.end('<script src="/_next/missing-stablecoin-detail.js"></script>')
+      return
+    }
+    response.writeHead(404)
+    response.end('not found')
+  })
+  t.after(server.close)
+
+  await assert.rejects(
+    checkStablecoinDetailAssets(server.baseUrl),
+    /Stablecoin detail page asset check failed: required asset http:\/\/127\.0\.0\.1:\d+\/_next\/missing-stablecoin-detail\.js returned HTTP 404; expected HTTP 200/,
   )
 })

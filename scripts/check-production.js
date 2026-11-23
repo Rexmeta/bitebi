@@ -239,6 +239,14 @@ async function checkMetricDetailAssets(baseUrl) {
   )
 }
 
+async function checkStablecoinDetailAssets(baseUrl) {
+  return checkPageAssets(
+    baseUrl,
+    '/stablecoins/usdt',
+    'Stablecoin detail page',
+  )
+}
+
 async function stopServer(server) {
   if (server.exitCode !== null || server.signalCode !== null) return
 
@@ -277,6 +285,8 @@ async function main() {
     await checkMoneyTrackerAssets(baseUrl)
     await checkRoute(baseUrl, '/money-tracker/global-liquidity')
     await checkMetricDetailAssets(baseUrl)
+    await checkRoute(baseUrl, '/stablecoins/usdt')
+    await checkStablecoinDetailAssets(baseUrl)
     await checkRoute(baseUrl, '/sw.js', /(?:javascript|ecmascript)/i)
     await checkRoute(baseUrl, '/manifest.webmanifest', /(?:manifest\+json|json)/i)
   } finally {
@@ -288,6 +298,7 @@ module.exports = {
   checkHomepageAssets,
   checkMoneyTrackerAssets,
   checkMetricDetailAssets,
+  checkStablecoinDetailAssets,
   getPageAssetUrls,
 }
 
