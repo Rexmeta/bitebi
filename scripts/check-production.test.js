@@ -4,6 +4,7 @@ const http = require('node:http')
 const {
   checkHomepageAssets,
   checkMoneyTrackerAssets,
+  checkMetricDetailAssets,
   getPageAssetUrls,
 } = require('./check-production')
 
@@ -152,5 +153,47 @@ test('reports the URL and status when a money tracker asset is missing', async (
   await assert.rejects(
     checkMoneyTrackerAssets(server.baseUrl),
     /Money tracker page asset check failed: required asset http:\/\/127\.0\.0\.1:\d+\/_next\/missing-money-tracker\.js returned HTTP 404; expected HTTP 200/,
+  )
+})
+
+test('requests JavaScript and stylesheet assets referenced by a metric detail page', async (t) => {
+  const requestedPaths = []
+  const server = await startServer((request, response) => {
+    requestedPaths.push(request.url)
+    if (request.url === '/money-tracker/global-liquidity') {
+      response.writeHead(200, { 'content-type': 'text/html' })
+      response.end(
+        '<script defer src="/_next/global-liquidity.js"></script><link rel="stylesheet" href="/_next/global-liquidity.css">',
+      )
+      return
+    }
+    response.writeHead(200)
+    response.end('asset')
+  })
+  t.after(server.close)
+
+  await checkMetricDetailAssets(server.baseUrl)
+  assert.deepEqual(requestedPaths, [
+    '/money-tracker/global-liquidity',
+    '/_next/global-liquidity.js',
+    '/_next/global-liquidity.css',
+  ])
+})
+
+test('reports the URL and status when a metric detail asset is missing', async (t) => {
+  const server = await startServer((request, response) => {
+    if (request.url === '/money-tracker/global-liquidity') {
+      response.writeHead(200, { 'content-type': 'text/html' })
+      response.end('<script src="/_next/missing-metric-detail.js"></script>')
+      return
+    }
+    response.writeHead(404)
+    response.end('not found')
+  })
+  t.after(server.close)
+
+  await assert.rejects(
+    checkMetricDetailAssets(server.baseUrl),
+    /Metric detail page asset check failed: required asset http:\/\/127\.0\.0\.1:\d+\/_next\/missing-metric-detail\.js returned HTTP 404; expected HTTP 200/,
   )
 })

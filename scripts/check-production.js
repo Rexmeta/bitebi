@@ -231,6 +231,14 @@ async function checkMoneyTrackerAssets(baseUrl) {
   return checkPageAssets(baseUrl, '/money-tracker', 'Money tracker page')
 }
 
+async function checkMetricDetailAssets(baseUrl) {
+  return checkPageAssets(
+    baseUrl,
+    '/money-tracker/global-liquidity',
+    'Metric detail page',
+  )
+}
+
 async function stopServer(server) {
   if (server.exitCode !== null || server.signalCode !== null) return
 
@@ -267,6 +275,8 @@ async function main() {
     await checkHomepageAssets(baseUrl)
     await checkRoute(baseUrl, '/money-tracker')
     await checkMoneyTrackerAssets(baseUrl)
+    await checkRoute(baseUrl, '/money-tracker/global-liquidity')
+    await checkMetricDetailAssets(baseUrl)
     await checkRoute(baseUrl, '/sw.js', /(?:javascript|ecmascript)/i)
     await checkRoute(baseUrl, '/manifest.webmanifest', /(?:manifest\+json|json)/i)
   } finally {
@@ -274,7 +284,12 @@ async function main() {
   }
 }
 
-module.exports = { checkHomepageAssets, checkMoneyTrackerAssets, getPageAssetUrls }
+module.exports = {
+  checkHomepageAssets,
+  checkMoneyTrackerAssets,
+  checkMetricDetailAssets,
+  getPageAssetUrls,
+}
 
 if (require.main === module) {
   main().catch((error) => {
