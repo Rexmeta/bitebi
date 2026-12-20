@@ -248,6 +248,79 @@ async function checkStablecoinDetailAssets(baseUrl) {
   )
 }
 
+async function checkJsonEndpoint(baseUrl, route, pageName, isValidPayload) {
+  const url = new URL(route, baseUrl)
+  let response
+  try {
+    response = await fetch(url, {
+      redirect: 'manual',
+      signal: AbortSignal.timeout(requestTimeoutMs),
+    })
+  } catch (error) {
+    throw new Error(
+      `${pageName} feed check failed: could not request ${route}: ${error.message}`,
+    )
+  }
+
+  const contentType = response.headers.get('content-type') || ''
+  if (response.status !== 200) {
+    await response.body?.cancel()
+    throw new Error(
+      `${pageName} feed check failed: expected HTTP 200 at ${route}, received HTTP ${response.status}.`,
+    )
+  }
+
+  if (!/^application\/(?:json|[a-z0-9.+-]+\+json)$/i.test(contentType.split(';', 1)[0].trim())) {
+    await response.body?.cancel()
+    throw new Error(
+      `${pageName} feed check failed: expected a JSON content type at ${route}, received "${contentType || 'none'}".`,
+    )
+  }
+
+  let payload
+  try {
+    payload = await response.json()
+  } catch {
+    throw new Error(`${pageName} feed check failed: response at ${route} was not valid JSON.`)
+  }
+
+  if (!isValidPayload(payload)) {
+    throw new Error(
+      `${pageName} feed check failed: response at ${route} did not contain the expected data.`,
+    )
+  }
+
+  console.log(`${pageName} feed check passed: HTTP 200 with JSON at ${route}`)
+}
+
+async function checkStablecoinDetailFeeds(baseUrl) {
+  await checkJsonEndpoint(
+    baseUrl,
+    '/api/stablecoin',
+    'Stablecoin detail page',
+    (payload) =>
+      payload !== null &&
+      typeof payload === 'object' &&
+      payload.data !== null &&
+      typeof payload.data === 'object' &&
+      !Array.isArray(payload.data) &&
+      payload.data.USDT !== null &&
+      typeof payload.data.USDT === 'object' &&
+      payload.data.USDT.symbol === 'USDT',
+  )
+  await checkJsonEndpoint(
+    baseUrl,
+    '/api/aggregate-news',
+    'Stablecoin detail page',
+    (payload) =>
+      payload !== null &&
+      typeof payload === 'object' &&
+      payload.success === true &&
+      Array.isArray(payload.articles) &&
+      payload.articles.length > 0,
+  )
+}
+
 async function checkStablecoinDetailRoutes(baseUrl) {
   for (const symbol of stablecoinSymbols) {
     const route = `/stablecoins/${symbol}`
@@ -309,6 +382,7 @@ async function main() {
     await checkMetricDetailAssets(baseUrl)
     await checkStablecoinDetailRoutes(baseUrl)
     await checkStablecoinDetailAssets(baseUrl)
+    await checkStablecoinDetailFeeds(baseUrl)
     await checkRoute(baseUrl, '/sw.js', /(?:javascript|ecmascript)/i)
     await checkRoute(baseUrl, '/manifest.webmanifest', /(?:manifest\+json|json)/i)
   } finally {
@@ -322,6 +396,7 @@ module.exports = {
   checkMetricDetailAssets,
   checkStablecoinDetailAssets,
   checkStablecoinDetailRoutes,
+  checkStablecoinDetailFeeds,
   getPageAssetUrls,
 }
 

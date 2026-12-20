@@ -7,6 +7,7 @@ const {
   checkMetricDetailAssets,
   checkStablecoinDetailAssets,
   checkStablecoinDetailRoutes,
+  checkStablecoinDetailFeeds,
   getPageAssetUrls,
 } = require('./check-production')
 
@@ -239,6 +240,102 @@ test('reports the URL and status when a stablecoin detail asset is missing', asy
   await assert.rejects(
     checkStablecoinDetailAssets(server.baseUrl),
     /Stablecoin detail page asset check failed: required asset http:\/\/127\.0\.0\.1:\d+\/_next\/missing-stablecoin-detail\.js returned HTTP 404; expected HTTP 200/,
+  )
+})
+
+test('requests and validates both stablecoin detail data feeds', async (t) => {
+  const requestedPaths = []
+  const server = await startServer((request, response) => {
+    requestedPaths.push(request.url)
+    response.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+    if (request.url === '/api/stablecoin') {
+      response.end(JSON.stringify({
+        data: { USDT: { symbol: 'USDT' } },
+        totalSupply: 1,
+      }))
+      return
+    }
+    if (request.url === '/api/aggregate-news') {
+      response.end(JSON.stringify({
+        success: true,
+        articles: [{ title: 'Stablecoin update' }],
+      }))
+      return
+    }
+    response.writeHead(404)
+    response.end()
+  })
+  t.after(server.close)
+
+  await checkStablecoinDetailFeeds(server.baseUrl)
+  assert.deepEqual(requestedPaths, ['/api/stablecoin', '/api/aggregate-news'])
+})
+
+test('reports an unsuccessful stablecoin feed status and endpoint', async (t) => {
+  const server = await startServer((request, response) => {
+    response.writeHead(request.url === '/api/stablecoin' ? 503 : 200, {
+      'content-type': 'application/json',
+    })
+    response.end(JSON.stringify({ success: true, articles: [{ title: 'News' }] }))
+  })
+  t.after(server.close)
+
+  await assert.rejects(
+    checkStablecoinDetailFeeds(server.baseUrl),
+    /Stablecoin detail page feed check failed: expected HTTP 200 at \/api\/stablecoin, received HTTP 503/,
+  )
+})
+
+test('reports an unsuccessful news feed status and endpoint', async (t) => {
+  const server = await startServer((request, response) => {
+    if (request.url === '/api/stablecoin') {
+      response.writeHead(200, { 'content-type': 'application/json' })
+      response.end(JSON.stringify({ data: { USDT: { symbol: 'USDT' } } }))
+      return
+    }
+    response.writeHead(503, { 'content-type': 'application/json' })
+    response.end(JSON.stringify({ success: false, articles: [] }))
+  })
+  t.after(server.close)
+
+  await assert.rejects(
+    checkStablecoinDetailFeeds(server.baseUrl),
+    /Stablecoin detail page feed check failed: expected HTTP 200 at \/api\/aggregate-news, received HTTP 503/,
+  )
+})
+
+test('reports a non-JSON news feed response and endpoint', async (t) => {
+  const server = await startServer((request, response) => {
+    if (request.url === '/api/stablecoin') {
+      response.writeHead(200, { 'content-type': 'application/json' })
+      response.end(JSON.stringify({ data: { USDT: { symbol: 'USDT' } } }))
+      return
+    }
+    response.writeHead(200, { 'content-type': 'text/html' })
+    response.end('<html>upstream error</html>')
+  })
+  t.after(server.close)
+
+  await assert.rejects(
+    checkStablecoinDetailFeeds(server.baseUrl),
+    /Stablecoin detail page feed check failed: expected a JSON content type at \/api\/aggregate-news, received "text\/html"/,
+  )
+})
+
+test('rejects successful feed statuses with unusable response data', async (t) => {
+  const server = await startServer((request, response) => {
+    response.writeHead(200, { 'content-type': 'application/json' })
+    response.end(JSON.stringify(
+      request.url === '/api/stablecoin'
+        ? { data: {} }
+        : { success: false, articles: [] },
+    ))
+  })
+  t.after(server.close)
+
+  await assert.rejects(
+    checkStablecoinDetailFeeds(server.baseUrl),
+    /Stablecoin detail page feed check failed: response at \/api\/stablecoin did not contain the expected data/,
   )
 })
 
