@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import WhaleTracker from '../components/WhaleTracker'
 import AdBanner, { AD_SLOTS } from '../components/AdBanner'
+import AffiliateCta from '../components/AffiliateCta'
 import RelatedContent, { getRelatedLinks } from '../components/RelatedContent'
 
 export default function WhaleTrackerPage() {
@@ -35,6 +36,8 @@ export default function WhaleTrackerPage() {
       </div>
 
       <WhaleTracker minAmount={minAmount} />
+
+      <AffiliateCta slot="wallet" />
 
       <div className="my-6">
         <AdBanner slot={AD_SLOTS.IN_ARTICLE} format="auto" style={{ minHeight: '250px' }} label="광고" />

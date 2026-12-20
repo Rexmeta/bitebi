@@ -3,6 +3,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import AdBanner, { AD_SLOTS } from '../../components/AdBanner'
+import AffiliateCta from '../../components/AffiliateCta'
 import RelatedContent, { getRelatedLinks } from '../../components/RelatedContent'
 import type { Article } from '../../types'
 
@@ -273,6 +274,8 @@ export default function CoinDetailClient({
           )}
         </div>
       </div>
+
+      <AffiliateCta slot="exchange" />
 
       {/* ── 정보 그리드 아래 in-content 광고 ── */}
       <div className="my-6">

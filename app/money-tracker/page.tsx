@@ -1,6 +1,7 @@
 'use client'
 import React, { useEffect, useState } from 'react'
 import AdBanner from '../components/AdBanner'
+import AffiliateCta from '../components/AffiliateCta'
 import RelatedContent, { getRelatedLinks } from '../components/RelatedContent'
 import { useMoneyTrackerData } from './hooks/useMoneyTrackerData'
 import OverviewTab from './components/OverviewTab'
@@ -317,6 +318,7 @@ const MoneyTrackerPage = () => {
       {/* ── 탭 콘텐츠 ─────────────────────────────────── */}
       <div className="max-w-[1400px] mx-auto px-4 md:px-6 py-6 min-h-[500px]">
         {renderTabContent()}
+        <AffiliateCta slot="chart" />
       </div>
 
       {/* ── 하단 광고 & 관련링크 ──────────────────────── */}
