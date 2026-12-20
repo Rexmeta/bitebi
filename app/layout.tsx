@@ -6,6 +6,7 @@ import Link from 'next/link'
 import Script from 'next/script'
 import AdSenseInitializer from './components/AdSenseInitializer'
 import { OrganizationJsonLd } from './components/JsonLd'
+import SiteFooter from './components/SiteFooter'
 
 const inter = Inter({ subsets: ['latin'] })
 
@@ -52,6 +53,7 @@ export const metadata: Metadata = {
     description: '비트코인 시세, 이더리움 가격, 암호화폐 뉴스, 고래 거래 추적을 실시간으로 제공하는 한국어 정보 플랫폼',
     creator: '@bitebi',
   },
+  other: { 'google-adsense-account': 'ca-pub-9956651639047657' },
   manifest: '/manifest.webmanifest',
   icons: {
     icon: '/icon.png',
@@ -117,9 +119,10 @@ export default function RootLayout({
 
         {/* ── 메인 콘텐츠 ── */}
         {/* pb-[120px]: 모바일 네비 60px + 앵커 광고 ~60px 여백 */}
-        <main className="max-w-7xl mx-auto px-4 py-6 pb-[120px] md:pb-6">
+        <main className="max-w-7xl mx-auto px-4 py-6">
           {children}
         </main>
+        <SiteFooter />
 
         {adsEnabled && (
           <Script

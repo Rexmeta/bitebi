@@ -60,9 +60,6 @@ export default function AdBanner({
   const [isLoaded, setIsLoaded] = useState(false)
   const [isFailed, setIsFailed] = useState(false)
 
-  // 자동 광고(오토 애드) 모드에서는 수동 슬롯을 렌더링하지 않음
-  if (!manualAdsEnabled) return null
-
   // ── 1) Intersection Observer: 실제 뷰포트에 가까워질 때 로드
   useEffect(() => {
     const el = adRef.current
@@ -136,6 +133,9 @@ export default function AdBanner({
       if (retryTimer) clearTimeout(retryTimer)
     }
   }, [isVisible, isLoaded])
+
+  // 자동 광고(오토 애드) 모드에서는 수동 슬롯을 렌더링하지 않음 (훅 호출 이후에 반환)
+  if (!manualAdsEnabled) return null
 
   // CLS 방지: 광고가 늦게 채워져도 레이아웃이 밀리지 않도록 슬롯 높이를 항상 예약
   const reservedHeight =
