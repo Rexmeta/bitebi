@@ -6,6 +6,7 @@ const root = path.resolve(__dirname, '..')
 const nextBin = require.resolve('next/dist/bin/next')
 const startupTimeoutMs = 60_000
 const requestTimeoutMs = 5_000
+const stablecoinSymbols = ['usdt', 'usdc', 'dai', 'busd', 'tusd', 'usdp', 'gusd']
 
 function runBuild() {
   return new Promise((resolve, reject) => {
@@ -247,6 +248,27 @@ async function checkStablecoinDetailAssets(baseUrl) {
   )
 }
 
+async function checkStablecoinDetailRoutes(baseUrl) {
+  for (const symbol of stablecoinSymbols) {
+    const route = `/stablecoins/${symbol}`
+    const url = new URL(route, baseUrl)
+    const response = await fetch(url, {
+      redirect: 'manual',
+      signal: AbortSignal.timeout(requestTimeoutMs),
+    })
+    const status = response.status
+    await response.body?.cancel()
+
+    if (status !== 200) {
+      throw new Error(
+        `Stablecoin detail check failed for ${symbol.toUpperCase()}: expected HTTP 200 at ${url}, received HTTP ${status}.`,
+      )
+    }
+
+    console.log(`Stablecoin detail check passed: HTTP 200 at ${url}`)
+  }
+}
+
 async function stopServer(server) {
   if (server.exitCode !== null || server.signalCode !== null) return
 
@@ -285,7 +307,7 @@ async function main() {
     await checkMoneyTrackerAssets(baseUrl)
     await checkRoute(baseUrl, '/money-tracker/global-liquidity')
     await checkMetricDetailAssets(baseUrl)
-    await checkRoute(baseUrl, '/stablecoins/usdt')
+    await checkStablecoinDetailRoutes(baseUrl)
     await checkStablecoinDetailAssets(baseUrl)
     await checkRoute(baseUrl, '/sw.js', /(?:javascript|ecmascript)/i)
     await checkRoute(baseUrl, '/manifest.webmanifest', /(?:manifest\+json|json)/i)
@@ -299,6 +321,7 @@ module.exports = {
   checkMoneyTrackerAssets,
   checkMetricDetailAssets,
   checkStablecoinDetailAssets,
+  checkStablecoinDetailRoutes,
   getPageAssetUrls,
 }
 

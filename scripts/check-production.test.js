@@ -6,6 +6,7 @@ const {
   checkMoneyTrackerAssets,
   checkMetricDetailAssets,
   checkStablecoinDetailAssets,
+  checkStablecoinDetailRoutes,
   getPageAssetUrls,
 } = require('./check-production')
 
@@ -238,5 +239,44 @@ test('reports the URL and status when a stablecoin detail asset is missing', asy
   await assert.rejects(
     checkStablecoinDetailAssets(server.baseUrl),
     /Stablecoin detail page asset check failed: required asset http:\/\/127\.0\.0\.1:\d+\/_next\/missing-stablecoin-detail\.js returned HTTP 404; expected HTTP 200/,
+  )
+})
+
+test('requests every advertised stablecoin detail route', async (t) => {
+  const requestedPaths = []
+  const server = await startServer((request, response) => {
+    requestedPaths.push(request.url)
+    response.writeHead(200, { 'content-type': 'text/html' })
+    response.end('stablecoin detail')
+  })
+  t.after(server.close)
+
+  await checkStablecoinDetailRoutes(server.baseUrl)
+  assert.deepEqual(requestedPaths, [
+    '/stablecoins/usdt',
+    '/stablecoins/usdc',
+    '/stablecoins/dai',
+    '/stablecoins/busd',
+    '/stablecoins/tusd',
+    '/stablecoins/usdp',
+    '/stablecoins/gusd',
+  ])
+})
+
+test('reports the symbol, URL, and status when a stablecoin detail route fails', async (t) => {
+  const server = await startServer((request, response) => {
+    response.writeHead(request.url === '/stablecoins/dai' ? 503 : 200)
+    response.end()
+  })
+  t.after(server.close)
+
+  await assert.rejects(
+    checkStablecoinDetailRoutes(server.baseUrl),
+    (error) => {
+      assert.match(error.message, /Stablecoin detail check failed for DAI/)
+      assert.ok(error.message.includes(`${server.baseUrl}/stablecoins/dai`))
+      assert.match(error.message, /received HTTP 503/)
+      return true
+    },
   )
 })
