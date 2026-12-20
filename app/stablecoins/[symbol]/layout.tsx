@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ symbol: s
     openGraph: {
       title: `${meta.name} 실시간 분석 | Bitebi`,
       description: meta.desc,
-      url: `https://bitebi.vercel.app/stablecoins/${symbol}`,
+      url: `https://bitebi.com/stablecoins/${symbol}`,
       siteName: 'Bitebi',
       locale: 'ko_KR',
       type: 'website',
@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: { params: Promise<{ symbol: s
       description: meta.desc,
     },
     alternates: {
-      canonical: `https://bitebi.vercel.app/stablecoins/${symbol}`,
+      canonical: `https://bitebi.com/stablecoins/${symbol}`,
     },
   }
 }

@@ -20,7 +20,7 @@ const ALL_PAGES: RelatedLink[] = [
   { href: '/youtube', title: 'YouTube', description: '최신 비트코인 영상 모음', icon: '🎥' },
   { href: '/whale-tracker', title: '고래 추적', description: '대규모 거래 실시간 모니터링', icon: '🐋' },
   { href: '/money-tracker', title: '머니 트래커', description: '글로벌 통화량 모니터링', icon: '💰' },
-  { href: '/stablecoin-tracker', title: '스테이블코인 트래커', description: '스테이블코인 시장 지표', icon: '💵' },
+  { href: '/stablecoins', title: '스테이블코인 트래커', description: '스테이블코인 시장 지표', icon: '💵' },
   { href: '/social', title: '소셜 피드', description: '암호화폐 소셜 미디어 모음', icon: '💬' },
 ]
 

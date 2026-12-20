@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: '실시간 암호화폐 뉴스 | Bitebi',
     description: '비트코인, 이더리움 등 암호화폐 관련 최신 뉴스를 실시간으로 확인하세요.',
-    url: 'https://bitebi.vercel.app/news',
+    url: 'https://bitebi.com/news',
     siteName: 'Bitebi',
     locale: 'ko_KR',
     type: 'website',
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     creator: '@bitebi',
   },
   alternates: {
-    canonical: 'https://bitebi.vercel.app/news',
+    canonical: 'https://bitebi.com/news',
   },
 }
 

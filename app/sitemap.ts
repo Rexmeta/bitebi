@@ -2,7 +2,7 @@ import { MetadataRoute } from 'next'
 import fs from 'fs'
 import path from 'path'
 
-const SITE_URL = 'https://bitebi.vercel.app'
+const SITE_URL = 'https://bitebi.com'
 
 const TOP_COINS = [
   'bitcoin', 'ethereum', 'tether', 'binancecoin', 'solana',
@@ -71,7 +71,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/fear-greed`, lastModified: new Date(), changeFrequency: 'hourly', priority: 0.8 },
     { url: `${SITE_URL}/whale-tracker`, lastModified: new Date(), changeFrequency: 'hourly', priority: 0.7 },
     { url: `${SITE_URL}/trending`, lastModified: new Date(), changeFrequency: 'hourly', priority: 0.8 },
-    { url: `${SITE_URL}/stablecoin-tracker`, lastModified: new Date(), changeFrequency: 'daily', priority: 0.7 },
 
     // ── 자동 생성 콘텐츠 허브 페이지 ──
     { url: `${SITE_URL}/daily-report`, lastModified: new Date(), changeFrequency: 'daily', priority: 0.9 },

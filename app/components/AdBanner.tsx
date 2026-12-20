@@ -137,6 +137,12 @@ export default function AdBanner({
     }
   }, [isVisible, isLoaded])
 
+  // CLS 방지: 광고가 늦게 채워져도 레이아웃이 밀리지 않도록 슬롯 높이를 항상 예약
+  const reservedHeight =
+    style?.minHeight ??
+    (format === 'horizontal' ? '90px' : format === 'rectangle' ? '250px' : format === 'vertical' ? '600px' : '250px')
+  const wrapStyle: React.CSSProperties = { minHeight: reservedHeight, contain: 'layout' }
+
   // 스크립트 로드 실패 시 영역 제거(빈 광고 공간 정리)
   if (isFailed) return null
 
@@ -147,8 +153,8 @@ export default function AdBanner({
         ref={adRef}
         className={`ad-placeholder ${className}`}
         style={{
-          minHeight: style?.minHeight || '90px',
-          background: 'transparent',
+          minHeight: style?.minHeight || (format === 'horizontal' ? '90px' : '250px'),
+          background: 'rgba(255,255,255,0.02)',
           ...style,
         }}
         aria-hidden="true"
@@ -159,7 +165,7 @@ export default function AdBanner({
   // ── Multiplex 포맷 (콘텐츠 추천형)
   if (variant === 'multiplex' || format === 'autorelaxed') {
     return (
-      <div ref={adRef} className={`ad-multiplex-wrap ${className}`}>
+      <div ref={adRef} className={`ad-multiplex-wrap ${className}`} style={wrapStyle}>
         {label && (
           <p className="text-xs text-gray-600 text-center mb-1">{label}</p>
         )}
@@ -200,7 +206,7 @@ export default function AdBanner({
 
   // ── 기본 광고 유닛
   return (
-    <div ref={adRef} className={`ad-wrap ${className}`}>
+    <div ref={adRef} className={`ad-wrap ${className}`} style={wrapStyle}>
       {label && (
         <p className="text-xs text-gray-600 text-center mb-1">{label}</p>
       )}

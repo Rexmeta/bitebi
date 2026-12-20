@@ -5,7 +5,7 @@ import CompareTool from './CompareTool'
 export const metadata: Metadata = {
   title: '비교 차트 — 두 지표 오버레이 + 상관계수 | 머니트래커',
   description: '머니트래커가 추적하는 임의의 두 지표를 오버레이하고, 피어슨 상관계수와 리드-래그를 계산해 공유 가능한 URL로 내보냅니다.',
-  alternates: { canonical: 'https://bitebi.vercel.app/money-tracker/compare' },
+  alternates: { canonical: 'https://bitebi.com/money-tracker/compare' },
 }
 
 export default function ComparePage() {

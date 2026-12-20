@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: '암호화폐 소셜 피드 | Bitebi',
     description: 'Twitter, Reddit, Medium의 암호화폐 관련 소셜 미디어 게시물을 실시간으로 확인하세요.',
-    url: 'https://bitebi.vercel.app/social',
+    url: 'https://bitebi.com/social',
     siteName: 'Bitebi',
     locale: 'ko_KR',
     type: 'website',
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     creator: '@bitebi',
   },
   alternates: {
-    canonical: 'https://bitebi.vercel.app/social',
+    canonical: 'https://bitebi.com/social',
   },
 }
 

@@ -19,7 +19,7 @@ async function aiGenerate(prompt: string, systemPrompt?: string): Promise<string
 }
 
 // ─── 데이터 수집 헬퍼 ────────────────────────────────────────
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://bitebi.vercel.app'
+const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://bitebi.com'
 
 export async function fetchCoinMarket(): Promise<CoinSnapshot[]> {
   try {
@@ -125,6 +125,20 @@ function getWeekNumber(date: Date): number {
 }
 
 // ─── 1. 일일 시장 리포트 생성 ────────────────────────────────
+/** Parses "TLDR: ..." and "Q: ... | A: ..." lines. Returns undefined parts when the model output is unusable. */
+function parseEnglishSummary(raw: string): { tldrEn?: string[]; faqEn?: { q: string; a: string }[] } {
+  const tldr = raw.split('\n').map((l) => l.match(/^\s*TLDR:\s*(.+)$/i)?.[1]?.trim()).filter(Boolean) as string[]
+  const faq = raw
+    .split('\n')
+    .map((l) => l.match(/^\s*Q:\s*(.+?)\s*\|\s*A:\s*(.+)$/i))
+    .filter((m): m is RegExpMatchArray => !!m)
+    .map((m) => ({ q: m[1].trim(), a: m[2].trim() }))
+  return {
+    tldrEn: tldr.length >= 2 ? tldr.slice(0, 3) : undefined,
+    faqEn: faq.length >= 2 ? faq.slice(0, 3) : undefined,
+  }
+}
+
 export async function generateDailyReport(dateStr: string): Promise<DailyReport> {
   const [coins, global, fg, news] = await Promise.all([
     fetchCoinMarket(),
@@ -144,7 +158,9 @@ export async function generateDailyReport(dateStr: string): Promise<DailyReport>
   const systemPrompt = `당신은 암호화폐 전문 애널리스트입니다. 한국어로 전문적이고 읽기 쉽게 작성하세요. 
   JSON 형식 없이 순수 텍스트만 반환하세요. 마크다운 없이 평문으로 작성하세요.`
 
-  const [btcAnalysis, ethAnalysis, marketOutlook, keyEventsRaw, summaryRaw] = await Promise.all([
+  const englishSystemPrompt = `You are a crypto market analyst writing for a global audience. Write plain English, no markdown, no investment advice.`
+
+  const [btcAnalysis, ethAnalysis, marketOutlook, keyEventsRaw, summaryRaw, englishRaw] = await Promise.all([
     aiGenerate(
       `비트코인 현재 가격 $${btc?.price?.toLocaleString() ?? 'N/A'}, 24시간 변동 ${btc?.change24h?.toFixed(2) ?? 0}% 기준으로 오늘의 비트코인 시장 분석을 300~400자로 작성해줘. 주요 지지/저항선, 거래량 분석, 단기 전망 포함.`,
       systemPrompt
@@ -165,7 +181,26 @@ export async function generateDailyReport(dateStr: string): Promise<DailyReport>
       `${dateStr} 암호화폐 시장 요약을 3문장으로 작성해줘. 시장 전체 흐름, BTC/ETH 현황, 투자자 심리를 포함해야 함.`,
       systemPrompt
     ),
+    // English TL;DR + FAQ (best effort: a failure must not block the Korean report)
+    aiGenerate(
+      `Date: ${dateStr}. BTC $${btc?.price?.toLocaleString() ?? 'N/A'} (${btc?.change24h?.toFixed(2) ?? 0}% 24h), ETH $${eth?.price?.toLocaleString() ?? 'N/A'} (${eth?.change24h?.toFixed(2) ?? 0}% 24h), total market cap $${mktCapT}T, BTC dominance ${global.btcDominance?.toFixed(1)}%, Fear & Greed ${fg.value} (${fg.label}).
+Headlines:
+${newsHeadlines}
+
+Return exactly 6 lines and nothing else:
+TLDR: <one-sentence takeaway>
+TLDR: <one-sentence takeaway>
+TLDR: <one-sentence takeaway>
+Q: <question a reader would ask about today's market> | A: <answer using only the data above>
+Q: <question> | A: <answer>
+Q: <question> | A: <answer>`,
+      englishSystemPrompt
+    ).catch((error) => {
+      console.error('English summary generation failed:', error)
+      return ''
+    }),
   ])
+  const { tldrEn, faqEn } = parseEnglishSummary(englishRaw)
 
   const keyEvents = keyEventsRaw
     .split('\n')
@@ -204,6 +239,8 @@ export async function generateDailyReport(dateStr: string): Promise<DailyReport>
       `비트코인 ${dateStr}`,
       '코인 시세 분석',
     ],
+    tldrEn,
+    faqEn,
   }
 }
 

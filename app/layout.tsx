@@ -5,6 +5,7 @@ import { Inter } from 'next/font/google'
 import Link from 'next/link'
 import Script from 'next/script'
 import AdSenseInitializer from './components/AdSenseInitializer'
+import { OrganizationJsonLd } from './components/JsonLd'
 
 const inter = Inter({ subsets: ['latin'] })
 
@@ -15,6 +16,8 @@ export const viewport: Viewport = {
 }
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://bitebi.com'),
+  alternates: { canonical: './' },
   title: {
     default: 'Bitebi — 실시간 비트코인 시세, 암호화폐 뉴스 및 분석',
     template: '%s | Bitebi',
@@ -38,7 +41,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'ko_KR',
-    url: 'https://bitebi.vercel.app',
+    url: 'https://bitebi.com',
     title: 'Bitebi — 실시간 비트코인 시세, 암호화폐 뉴스 및 분석',
     description: '비트코인 시세, 이더리움 가격, 암호화폐 뉴스, 고래 거래 추적을 실시간으로 제공하는 한국어 정보 플랫폼',
     siteName: 'Bitebi',
@@ -65,7 +68,9 @@ export default function RootLayout({
 
   return (
     <html lang="ko">
-      <head />
+      <head>
+        <OrganizationJsonLd />
+      </head>
       <body className={`${inter.className} bg-[#1b1f23] text-white min-h-screen`}>
 
         {/* ── 헤더 네비게이션 ── */}

@@ -77,6 +77,18 @@ const nextConfig = {
   async headers() {
     return []
   },
+  async redirects() {
+    return [
+      { source: '/stablecoin-tracker', destination: '/stablecoins', permanent: true },
+      { source: '/aggregator', destination: '/news', permanent: true },
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'www.bitebi.com' }],
+        destination: 'https://bitebi.com/:path*',
+        permanent: true,
+      },
+    ]
+  },
   async rewrites() {
     return [
       {

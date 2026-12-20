@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import AdBanner, { AD_SLOTS } from '@/app/components/AdBanner'
+import { FaqJsonLd } from '@/app/components/JsonLd'
 import type { DailyReport } from '@/app/types/content'
 
 function formatNumber(n: number): string {
@@ -162,6 +163,34 @@ export default function DailyReportPage() {
           <h2 className="text-lg font-bold text-yellow-400 mb-4">🔮 향후 시장 전망</h2>
           <p className="text-gray-300 leading-relaxed whitespace-pre-wrap">{report.marketOutlook}</p>
         </div>
+
+        {/* AI 해석 및 FAQ (English TL;DR / FAQ for global and AI-search readers) */}
+        {(report.tldrEn?.length || report.faqEn?.length) ? (
+          <section lang="en" className="bg-gray-800 rounded-xl p-6 mb-6">
+            {report.tldrEn?.length ? (
+              <>
+                <h2 className="text-lg font-bold text-yellow-400 mb-3">TL;DR</h2>
+                <ul className="list-disc pl-5 space-y-1 text-gray-300 mb-5">
+                  {report.tldrEn.map((line, i) => <li key={i}>{line}</li>)}
+                </ul>
+              </>
+            ) : null}
+            {report.faqEn?.length ? (
+              <>
+                <h2 className="text-lg font-bold text-white mb-3">FAQ</h2>
+                <dl className="space-y-3">
+                  {report.faqEn.map((f, i) => (
+                    <div key={i}>
+                      <dt className="font-medium text-gray-200">{f.q}</dt>
+                      <dd className="text-gray-400">{f.a}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <FaqJsonLd id="faq-daily-report" faqs={report.faqEn} />
+              </>
+            ) : null}
+          </section>
+        ) : null}
 
         {/* 관련 뉴스 */}
         {report.relatedNews.length > 0 && (

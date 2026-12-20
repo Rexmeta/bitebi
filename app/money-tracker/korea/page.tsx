@@ -5,11 +5,11 @@ import KoreaPulse from '../components/KoreaPulse'
 export const metadata: Metadata = {
   title: 'Korea Pulse — 김치프리미엄 · 업비트/빗썸 거래대금 | 머니트래커',
   description: '김치프리미엄, 업비트·빗썸 24시간 거래대금과 점유율, KRW 마켓 상승률 상위 코인을 한 화면에서 확인하세요.',
-  alternates: { canonical: 'https://bitebi.vercel.app/money-tracker/korea' },
+  alternates: { canonical: 'https://bitebi.com/money-tracker/korea' },
   openGraph: {
     title: 'Korea Pulse — 머니트래커',
     description: '김치프리미엄과 한국 거래소 흐름을 한 화면에 정리합니다.',
-    url: 'https://bitebi.vercel.app/money-tracker/korea',
+    url: 'https://bitebi.com/money-tracker/korea',
   },
 }
 

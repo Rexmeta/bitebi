@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: '트렌딩 암호화폐 | Bitebi',
     description: '지금 가장 주목받는 암호화폐와 트렌딩 뉴스를 실시간으로 확인하세요.',
-    url: 'https://bitebi.vercel.app/trending',
+    url: 'https://bitebi.com/trending',
     siteName: 'Bitebi',
     locale: 'ko_KR',
     type: 'website',
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     creator: '@bitebi',
   },
   alternates: {
-    canonical: 'https://bitebi.vercel.app/trending',
+    canonical: 'https://bitebi.com/trending',
   },
 }
 

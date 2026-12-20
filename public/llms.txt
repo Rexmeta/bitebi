@@ -1,20 +1,20 @@
-# Bitebi (https://bitebi.vercel.app)
+# Bitebi (https://bitebi.com)
 > Real-time global macro liquidity (M2), crypto on-chain data, ETF flows, stablecoin supply, and live Kimchi Premium analytics. Korean-language UI; API responses are language-neutral JSON.
 
 ## Agent-ready data endpoints (JSON, CORS-enabled for /api/agent/brief)
-- [Daily market & macro brief](https://bitebi.vercel.app/api/agent/brief): One lightweight JSON summary of Fear & Greed, BTC/ETH ETF flows, Korea market pulse, and global M2. Cached 5 minutes. Each section is null if its upstream source is unavailable.
-- [Monetary & global M2](https://bitebi.vercel.app/api/monetary): Global M2 money supply and liquidity metrics.
-- [ETF flows](https://bitebi.vercel.app/api/etf-flows): Daily BTC/ETH spot ETF net inflows and outflows.
-- [Korea market pulse](https://bitebi.vercel.app/api/korea): Kimchi Premium and Korean exchange indicators.
-- [Fear & Greed](https://bitebi.vercel.app/api/fear-greed): Crypto market sentiment index.
-- [Whale tracker](https://bitebi.vercel.app/api/whale-tracker): Large on-chain transactions.
+- [Daily market & macro brief](https://bitebi.com/api/agent/brief): One lightweight JSON summary of Fear & Greed, BTC/ETH ETF flows, Korea market pulse, and global M2. Cached 5 minutes. Each section is null if its upstream source is unavailable.
+- [Monetary & global M2](https://bitebi.com/api/monetary): Global M2 money supply and liquidity metrics.
+- [ETF flows](https://bitebi.com/api/etf-flows): Daily BTC/ETH spot ETF net inflows and outflows.
+- [Korea market pulse](https://bitebi.com/api/korea): Kimchi Premium and Korean exchange indicators.
+- [Fear & Greed](https://bitebi.com/api/fear-greed): Crypto market sentiment index.
+- [Whale tracker](https://bitebi.com/api/whale-tracker): Large on-chain transactions.
 
 ## Analytical pages
-- [Money Tracker](https://bitebi.vercel.app/money-tracker): Global liquidity vs. Bitcoin dashboard.
-- [Stablecoins](https://bitebi.vercel.app/stablecoins): Stablecoin supply and detail pages.
-- [Fear & Greed Index](https://bitebi.vercel.app/fear-greed): Live sentiment.
-- [Whale Tracker](https://bitebi.vercel.app/whale-tracker): Large transaction monitor.
-- [Daily Reports](https://bitebi.vercel.app/daily-report): Automated daily macro and crypto briefings.
+- [Money Tracker](https://bitebi.com/money-tracker): Global liquidity vs. Bitcoin dashboard.
+- [Stablecoins](https://bitebi.com/stablecoins): Stablecoin supply and detail pages.
+- [Fear & Greed Index](https://bitebi.com/fear-greed): Live sentiment.
+- [Whale Tracker](https://bitebi.com/whale-tracker): Large transaction monitor.
+- [Daily Reports](https://bitebi.com/daily-report): Automated daily macro and crypto briefings.
 
 ## Notes for agents
 - Data is informational, not financial advice. Check the `updatedAt` field and any `status`/`unavailable` markers before relying on a value.

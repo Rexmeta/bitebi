@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: '스테이블코인 시장 현황 | Bitebi',
     description: 'USDT, USDC, DAI 등 주요 스테이블코인의 유통량, 거래량, 가격 변동을 실시간으로 분석합니다.',
-    url: 'https://bitebi.vercel.app/stablecoins',
+    url: 'https://bitebi.com/stablecoins',
     siteName: 'Bitebi',
     locale: 'ko_KR',
     type: 'website',
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     creator: '@bitebi',
   },
   alternates: {
-    canonical: 'https://bitebi.vercel.app/stablecoins',
+    canonical: 'https://bitebi.com/stablecoins',
   },
 }
 

@@ -73,7 +73,7 @@ export default async function MetricOgImage({ params }: { params: Promise<{ metr
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 22, color: '#64748b' }}>
           <div style={{ display: 'flex' }}>{m.source}</div>
-          <div style={{ display: 'flex' }}>bitebi.vercel.app/money-tracker/{m.id}</div>
+          <div style={{ display: 'flex' }}>bitebi.com/money-tracker/{m.id}</div>
         </div>
       </div>
     ),

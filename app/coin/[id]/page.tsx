@@ -1,7 +1,7 @@
 import { Metadata } from 'next'
 import CoinDetailClient from './CoinDetailClient'
 
-const SITE_URL = 'https://bitebi.vercel.app'
+const SITE_URL = 'https://bitebi.com'
 
 const COIN_KR_NAMES: Record<string, string> = {
   bitcoin: '비트코인',

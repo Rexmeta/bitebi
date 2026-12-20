@@ -22,6 +22,10 @@ export interface DailyReport {
   keyEvents: string[]    // 오늘의 주요 이벤트 5개
   relatedNews: NewsSnippet[]
   seoKeywords: string[]
+  /** English TL;DR (3 bullets) for global/AI-search readers; absent on older reports */
+  tldrEn?: string[]
+  /** English FAQ (3 Q&A) for global/AI-search readers; absent on older reports */
+  faqEn?: { q: string; a: string }[]
 }
 
 /** 코인 심층 분석 */

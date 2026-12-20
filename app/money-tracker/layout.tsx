@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: '머니트래커 — 글로벌 통화량 vs 스테이블코인 | Bitebi',
     description: '주요국 M2 통화량과 스테이블코인 공급량을 실시간으로 비교 분석합니다.',
-    url: 'https://bitebi.vercel.app/money-tracker',
+    url: 'https://bitebi.com/money-tracker',
     siteName: 'Bitebi',
     locale: 'ko_KR',
     type: 'website',
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     creator: '@bitebi',
   },
   alternates: {
-    canonical: 'https://bitebi.vercel.app/money-tracker',
+    canonical: 'https://bitebi.com/money-tracker',
   },
 }
 

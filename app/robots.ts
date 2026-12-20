@@ -6,9 +6,9 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/api/', '/go/', '/with-ai/', '/aggregator/'],
+        disallow: ['/api/', '/go/', '/with-ai/'],
       },
     ],
-    sitemap: 'https://bitebi.vercel.app/sitemap.xml',
+    sitemap: 'https://bitebi.com/sitemap.xml',
   }
 }

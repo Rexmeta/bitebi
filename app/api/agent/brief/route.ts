@@ -1,34 +1,15 @@
 import { NextResponse } from 'next/server'
-import { GET as getFearGreed } from '../../fear-greed/route'
-import { GET as getEtfFlows } from '../../etf-flows/route'
-import { GET as getKorea } from '../../korea/route'
-import { GET as getMonetary } from '../../monetary/route'
+import { SITE_URL, loaders } from '@/lib/marketSnapshot'
 
 // Always compute per request; CDN caching is controlled via Cache-Control below.
 export const dynamic = 'force-dynamic'
 
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://bitebi.vercel.app').replace(/\/+$/, '')
-
-type Section = { data: unknown; error: string | null }
-
-// Calls the sibling route handlers in-process (no HTTP self-fetch) and reports
-// failures explicitly instead of silently returning empty data.
-async function load(name: string, run: () => Promise<Response>): Promise<Section> {
-  try {
-    const res = await run()
-    if (!res.ok) return { data: null, error: `${name} responded with HTTP ${res.status}` }
-    return { data: await res.json(), error: null }
-  } catch (error) {
-    return { data: null, error: error instanceof Error ? error.message : `${name} failed` }
-  }
-}
-
 export async function GET() {
   const [fearAndGreed, etfFlows, koreaPulse, macroMonetary] = await Promise.all([
-    load('fearAndGreed', () => getFearGreed()),
-    load('etfFlows', () => getEtfFlows()),
-    load('koreaPulse', () => getKorea()),
-    load('macroMonetary', () => getMonetary(new Request(`${SITE_URL}/api/monetary`))),
+    loaders.fearAndGreed(),
+    loaders.etfFlows(),
+    loaders.koreaPulse(),
+    loaders.macroMonetary(),
   ])
 
   const sections = { fearAndGreed, etfFlows, koreaPulse, macroMonetary }

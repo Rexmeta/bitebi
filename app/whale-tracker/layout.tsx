@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: '고래 거래 추적기 | Bitebi',
     description: '이더리움 고래 지갑의 대규모 트랜잭션을 실시간으로 추적합니다.',
-    url: 'https://bitebi.vercel.app/whale-tracker',
+    url: 'https://bitebi.com/whale-tracker',
     siteName: 'Bitebi',
     locale: 'ko_KR',
     type: 'website',
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     creator: '@bitebi',
   },
   alternates: {
-    canonical: 'https://bitebi.vercel.app/whale-tracker',
+    canonical: 'https://bitebi.com/whale-tracker',
   },
 }
 

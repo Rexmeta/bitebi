@@ -40,7 +40,7 @@ export default async function EmbedPage({ params }: { params: Promise<{ metric: 
           rel="noreferrer"
           className="text-[10px] text-gray-400 hover:text-white"
         >
-          bitebi.vercel.app
+          bitebi.com
         </a>
       </div>
       <div className="h-[240px]">

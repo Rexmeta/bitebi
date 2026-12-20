@@ -21,10 +21,10 @@ export async function generateMetadata({ params }: { params: Promise<{ metric: s
     openGraph: {
       title: `${m.title} — 머니트래커`,
       description: m.description.slice(0, 155),
-      url: `https://bitebi.vercel.app/money-tracker/${m.id}`,
+      url: `https://bitebi.com/money-tracker/${m.id}`,
       type: 'article',
     },
-    alternates: { canonical: `https://bitebi.vercel.app/money-tracker/${m.id}` },
+    alternates: { canonical: `https://bitebi.com/money-tracker/${m.id}` },
   }
 }
 
@@ -119,7 +119,7 @@ export default async function MetricPage({ params }: { params: Promise<{ metric:
         <div className="bg-[#161b22] border border-[#21262d] rounded-xl p-5 mb-6">
           <h2 className="text-sm font-bold text-white mb-3">임베드 코드 (외부 사이트용)</h2>
           <pre className="bg-[#0d1117] border border-[#21262d] rounded-lg p-3 text-xs text-gray-300 overflow-x-auto">
-{`<iframe src="https://bitebi.vercel.app/embed/${m.id}" width="100%" height="320" frameborder="0"></iframe>`}
+{`<iframe src="https://bitebi.com/embed/${m.id}" width="100%" height="320" frameborder="0"></iframe>`}
           </pre>
         </div>
 
