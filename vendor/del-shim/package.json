@@ -1,0 +1,8 @@
+{
+  "name": "del",
+  "version": "4.1.1",
+  "private": true,
+  "description": "Minimal sync-only replacement for del used by clean-webpack-plugin, built on a patched glob",
+  "main": "index.js",
+  "dependencies": { "glob": "^14.0.9" }
+}
