@@ -16,3 +16,12 @@ AdSense 콘솔에서 `/about`, `/privacy`, `/terms`, `/contact`, `/daily-report`
 SPA 이동에서는 이미 실행된 Google 스크립트가 남습니다. 로더 조건만으로 자동 광고의 삽입·제거 또는 오류 화면 차단을 보장할 수 없습니다. 동적 오류·빈 화면 등 엄격한 제외가 필요하면 자동 광고를 끄고 manual 또는 off를 사용합니다. 콘솔 변경 후 새 문서 및 허용→제외→허용 이동을 각각 확인합니다. 광고를 직접 클릭하지 않습니다.
 
 검사: `node --test scripts/adsense.test.js` (모의 로더와 관찰자 사용). `npm run check:production`은 개발 서버를 멈춘 상태에서 실행합니다.
+
+## 문의 및 동의 관리 공개 전 점검
+
+1. 실제 문의 수신함을 `NEXT_PUBLIC_CONTACT_EMAIL`로 지정하고 발신·수신을 확인합니다. 미입력 시 방문자에게 주소나 내부 변수명을 보여주지 않습니다.
+2. AdSense의 개인정보 보호 및 메시지에서 Google 인증 CMP인 Google 유럽 규정 메시지를 해당 운영 도메인에 구성합니다. 개인정보처리방침 URL, 언어, 광고 파트너, 거부와 선택 관리, EEA·영국·스위스 적용 범위, Google 동의 모드 연동을 확인하고 게시합니다. 계정 설정은 사이트 코드가 대신하지 않습니다.
+3. Google 태그가 로드되는 페이지에서 새 브라우저로 허용·거부·미선택을 확인합니다. GDPR 적용이 확인되고 Google의 재설정 API가 제공되는 경우에만 푸터에 변경 버튼이 표시됩니다. Google 태그가 없는 페이지에 직접 진입하면 버튼이 없을 수 있습니다. 변경 버튼은 기존 선택을 지우고 Google 메시지를 다시 엽니다. 거부 후 재방문과 철회도 확인합니다.
+4. 확인 후 공개 설정 `NEXT_PUBLIC_CMP_PROVIDER=google`을 기록합니다. `npm run check:trust`는 빌드 전에 이메일 형식과 운영자 설정 선언을 확인하며 누락 시 실패합니다. 이 값은 동의 신호도 아니고 실제 게시·인증 증명도 아닙니다. 분석 목적 동의는 Google의 명시적 허용값만 인정합니다. Google 태그가 차단되거나 상태가 미확정인 경우 허용을 추정하지 않습니다.
+
+참고: [Google 공식 API](https://developers.google.com/funding-choices/fc-api-docs), [Google 유럽 동의 요건](https://support.google.com/adsense/answer/13554116?hl=ko)

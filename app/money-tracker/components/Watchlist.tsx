@@ -94,8 +94,8 @@ export default function Watchlist() {
       const j = await r.json()
       if (j?.success) {
         setSyncMsg('서버 저장 완료')
-        if (j.data?.email !== undefined) setSavedEmail(j.data.email || null)
-        if (j.data?.telegramChatId !== undefined) setSavedTelegram(j.data.telegramChatId || null)
+        setSavedEmail(j.data?.email || null)
+        setSavedTelegram(j.data?.telegramChatId || null)
       } else {
         setSyncMsg(j?.error || '저장 실패')
       }
@@ -224,7 +224,7 @@ export default function Watchlist() {
 
       <div className="mt-4 pt-4 border-t border-[#21262d] space-y-3">
         <p className="text-[11px] text-gray-500">
-          서버에 등록하면 브라우저를 닫아도 5분 주기 평가로 이메일·텔레그램 알림이 전송됩니다.
+          알림을 등록하면 연락처가 서버에 저장됩니다. 해제하려면 입력란을 비우고 저장하세요.
         </p>
 
         <div>

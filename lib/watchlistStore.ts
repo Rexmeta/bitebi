@@ -78,7 +78,7 @@ export function upsertRecord(token: string, mutator: (r: WatchlistRecord) => Wat
   const next = mutator({ ...existing, items: [...existing.items] })
   next.updatedAt = now()
   all[token] = next
-  saveAll(all)
+  if (!saveAll(all)) return null
   return next
 }
 

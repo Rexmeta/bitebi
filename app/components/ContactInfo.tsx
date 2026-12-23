@@ -1,8 +1,8 @@
-export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL
+import { contactAddress } from '../../lib/siteTrust'
+
+export const CONTACT_EMAIL = contactAddress(process.env.NEXT_PUBLIC_CONTACT_EMAIL)
 
 export default function ContactInfo() {
-  if (!CONTACT_EMAIL) {
-    return <span className="text-amber-400">문의 이메일이 아직 설정되지 않았습니다 (NEXT_PUBLIC_CONTACT_EMAIL).</span>
-  }
-  return <a className="text-yellow-400 hover:underline" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+  if (!CONTACT_EMAIL) return <span className="text-gray-400">현재 이메일 문의를 받지 않습니다.</span>
+  return <a className="break-all text-yellow-400 hover:underline" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
 }
