@@ -5,6 +5,7 @@ import Chart from 'chart.js/auto'
 import type { StablecoinData, DefiStatsData, Signal, MonetaryData, FetchStatus, SourceStatus } from '../hooks/useMoneyTrackerData'
 import { SkeletonCard } from './SkeletonCard'
 import { UpdateTimestamp } from './UpdateTimestamp'
+import AdBanner from '../../components/AdBanner'
 import CoreKpiGrid from './CoreKpiGrid'
 import Watchlist from './Watchlist'
 import SignalHistoryPanel from './SignalHistoryPanel'
@@ -203,7 +204,7 @@ export default function OverviewTab({ stablecoinData, monetaryData, defiStats, l
       category: '채택률',
       value: penetration ? `${penetration}%` : '-',
       status: parseFloat(penetration || '0') > 1 ? 'positive' : 'warning' as 'positive' | 'warning',
-      description: '스테이블코인 / 미국 M2',
+      description: '스테이블코인 / 글로벌 M2',
     },
     {
       name: 'USDT 도미넌스',
@@ -232,11 +233,11 @@ export default function OverviewTab({ stablecoinData, monetaryData, defiStats, l
 
       {/* ── 6-블록 핵심 KPI (벤치마크 기반 신규 그리드) ──────── */}
       <div>
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex flex-wrap gap-3 items-center justify-between mb-3">
           <h2 className="text-sm font-bold text-white flex items-center gap-2">
-            <span>🎯</span> 핵심 6 블록 — 모바일은 가로 스와이프
+            <span>🎯</span> 핵심 시장 지표
           </h2>
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
             <Link href="/money-tracker/korea" className="px-2.5 py-1 rounded-lg bg-[#21262d] hover:bg-[#30363d] text-gray-200 border border-[#30363d]">🇰🇷 Korea Pulse</Link>
             <Link href="/money-tracker/compare" className="px-2.5 py-1 rounded-lg bg-[#21262d] hover:bg-[#30363d] text-gray-200 border border-[#30363d]">📊 비교 차트</Link>
           <Link href="/money-tracker/global-equity" className="px-2.5 py-1 rounded-lg bg-cyan-400/10 hover:bg-cyan-400/20 text-cyan-300 border border-cyan-400/30">🌍 세계 주식 시총</Link>
@@ -244,10 +245,11 @@ export default function OverviewTab({ stablecoinData, monetaryData, defiStats, l
         </div>
         <CoreKpiGrid />
       </div>
+      <AdBanner ready={!loading && failedSources===0 && (totalSupply>0 || globalM2>0 || currentTvl>0)} />
 
       {/* ── Korea Pulse (메인 흐름에 임베드) ──────────────── */}
       <div>
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex flex-wrap gap-3 items-center justify-between mb-3">
           <h2 className="text-sm font-bold text-white flex items-center gap-2">
             <span>🇰🇷</span> Korea Pulse — 김치프리미엄 · 업비트/빗썸 거래대금
           </h2>
@@ -258,7 +260,7 @@ export default function OverviewTab({ stablecoinData, monetaryData, defiStats, l
 
       {/* ── 워치리스트 + 시그널 히스토리 ─────────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
-        <Watchlist />
+        <div id="watchlist" className="scroll-mt-36 min-w-0"><Watchlist /></div>
         <SignalHistoryPanel currentSignals={signals} />
       </div>
 
@@ -329,7 +331,7 @@ export default function OverviewTab({ stablecoinData, monetaryData, defiStats, l
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
             <span className="text-xs text-gray-400">통합 유동성</span>
           </div>
-          <div className="text-xl sm:text-2xl font-bold text-emerald-400 mb-0.5">{globalLiq > 0 ? `$${(globalLiq/1e12).toFixed(2)}T` : '-'}</div>
+          <div className="text-xl sm:text-2xl font-bold text-emerald-400 mb-0.5">{globalM2 > 0 && totalSupply > 0 ? `$${(globalLiq/1e12).toFixed(2)}T` : '-'}</div>
           <div className="text-xs text-gray-500">M2 + 스테이블코인</div>
         </div>
       </div>

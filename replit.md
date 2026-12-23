@@ -102,7 +102,7 @@ app/
 - Watchlist API: `GET/POST/DELETE /api/watchlist`, all requiring an `x-device-token` header (16–128 char URL-safe). POST body accepts `{ items, email, telegramChatId }` and validates each item against `lib/metrics.ts`.
 - Compare tool (`/money-tracker/compare?a=...&b=...`) computes Pearson correlation and best ±30 day lead-lag and writes selections to the URL for sharing.
 - Global equity page (`/money-tracker/global-equity`) compares country market-cap share against the World Bank world total. Values are the latest annual listed-domestic-company market caps, not real-time exchange data.
-- `lib/analytics.ts` exposes `trackEvent(name, params)` that forwards to GA4 (`gtag`) and GTM `dataLayer`. Used by KPI grid card clicks and the export buttons.
+- `lib/analytics.ts` exposes `trackEvent(name, params)` that uses a single consent-gated GA4 transport. Used by KPI grid card clicks and the export buttons.
 
 ## Development Notes
 - Webpack `watchOptions.ignored` is configured to exclude `.local`, `.git`, and `node_modules` to prevent continuous recompilation in the Replit environment

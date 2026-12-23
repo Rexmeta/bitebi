@@ -50,8 +50,8 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string 
         date: typeof p[dateKey] === 'number'
           ? new Date(p[dateKey] * (p[dateKey] < 1e12 ? 1000 : 1)).toISOString().slice(0, 10)
           : String(p[dateKey] || ''),
-        value: Number(p[valueKey] ?? 0),
-      })).filter((p) => p.date)
+        value: Number(p[valueKey] ?? NaN),
+      })).filter((p) => p.date && Number.isFinite(p.value)).sort((a,b)=>a.date.localeCompare(b.date))
     : []
 
   const result = {
@@ -62,6 +62,8 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string 
     history,
     source: metric.source,
     formula: metric.formula,
+    estimated: Boolean(upstream.estimated || root?.estimated || root?.globalM2Estimated || metric.isProxy),
+    stale: Boolean(upstream.stale),
     fetchedAt: new Date().toISOString(),
   }
 

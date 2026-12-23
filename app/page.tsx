@@ -115,6 +115,7 @@ function HomePinnedCard({ item }: { item: UnifiedFeedItem }) {
 }
 
 export default function HomePage() {
+  const [summaryReady,setSummaryReady]=useState(false)
   const [coins, setCoins] = useState<Coin[]>([])
   const [feedItems, setFeedItems] = useState<UnifiedFeedItem[]>([])
   const [search, setSearch] = useState('')
@@ -199,24 +200,27 @@ export default function HomePage() {
     <>
       <HomeJsonLd />
       <div className="text-white">
-        <div className="flex items-center justify-between mb-4">
-          <h1 className="text-lg font-semibold text-yellow-400">실시간 암호화폐 뉴스 및 시장 분석</h1>
-          <ShareButtons title="Bitebi - 실시간 암호화폐 뉴스 및 시장 분석" />
+        <div className="flex flex-wrap gap-2 items-center justify-between mb-4">
+          <h1 className="text-lg font-semibold text-yellow-400">암호화폐 뉴스 및 시장 분석</h1>
+          <ShareButtons title="Bitebi - 암호화폐 뉴스 및 시장 분석" />
         </div>
 
-        <MarketSummaryCard />
+        <MarketSummaryCard onReady={setSummaryReady} />
+        <nav aria-label="시장 바로가기" className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-6">
+          {[["/money-tracker","핵심 시장 지표"],["/stablecoins","스테이블코인"],["/money-tracker/compare","지표 비교"],["/daily-report","시장 리포트"]].map(([url,label])=><Link key={url} href={url} className="flex items-center justify-between min-h-11 rounded-lg border border-[#30363d] bg-[#161b22] text-sm px-3 text-gray-200 hover:text-yellow-400">{label}<span className="text-yellow-400">→</span></Link>)}
+        </nav>
 
         {/* ── 마켓 요약 아래 in-content 광고 (첫 번째 콘텐츠 광고) ── */}
         <div className="mb-6">
-          <AdBanner ready={!isLoading.coins && !isLoading.articles && !error.coins && !error.articles && coins.length >= 10 && feedList.length > 0} />
+          <AdBanner ready={summaryReady && !isLoading.coins && !isLoading.articles && !error.coins && !error.articles && coins.length >= 10 && feedList.length >= 5} />
         </div>
 
         <div className="flex flex-col lg:flex-row gap-6">
           {/* ── 왼쪽: 통합 뉴스 피드 (RSS + AI 자체 콘텐츠) ── */}
-          <div className="lg:w-1/2">
+          <div className="min-w-0 lg:w-1/2">
             {/* 헤더 */}
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-lg font-semibold text-yellow-400">실시간 뉴스 & AI 분석</h2>
+              <h2 className="text-lg font-semibold text-yellow-400">뉴스 & AI 분석</h2>
               {aiCount > 0 && (
                 <span className="text-[10px] bg-yellow-400/20 text-yellow-300 border border-yellow-400/30 px-2 py-1 rounded-full">
                   🤖 AI {aiCount}개 포함
@@ -257,10 +261,11 @@ export default function HomePage() {
           </div>
 
           {/* ── 오른쪽: 차트 or 코인 테이블 ── */}
-          <div className="lg:w-1/2">
+          <div className="min-w-0 lg:w-1/2">
             {selectedSymbol ? (
               <div className="bg-[#161b22] p-4 rounded border border-[#2d333b]">
                 <h3 className="text-yellow-300 font-semibold mb-2">고급 차트</h3>
+                <button className="mb-4 py-2 text-sm" onClick={()=>setSelectedSymbol(null)}>← 시세표로 돌아가기</button>
 
                 <iframe
                   src={`https://s.tradingview.com/widgetembed/?frameElementId=tvchart&symbol=BINANCE:${selectedSymbol}&interval=1D&theme=dark&style=1&timezone=Asia%2FSeoul&withdateranges=1&hide_side_toolbar=0&allow_symbol_change=1&saveimage=1&toolbarbg=f1f3f6`}
@@ -335,7 +340,7 @@ export default function HomePage() {
                                   </td>
                                   <td className="px-2 py-1 text-right">${coin.current_price.toLocaleString()}</td>
                                   <td className={`px-2 py-1 text-right ${coin.price_change_percentage_24h !== null && coin.price_change_percentage_24h !== undefined ? (coin.price_change_percentage_24h ?? 0) >= 0 ? 'text-green-400' : 'text-red-400' : ''}`}>
-                                    {coin.price_change_percentage_24h !== null && coin.price_change_percentage_24h !== undefined ? coin.price_change_percentage_24h.toFixed(2) : '0.00'}%
+                                    {coin.price_change_percentage_24h !== null && coin.price_change_percentage_24h !== undefined ? `${coin.price_change_percentage_24h.toFixed(2)}%` : '—'}
                                   </td>
                                   <td className="px-2 py-1 text-right hidden sm:table-cell">${coin.market_cap.toLocaleString()}</td>
                                 </tr>

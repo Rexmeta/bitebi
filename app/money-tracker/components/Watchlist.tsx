@@ -56,6 +56,7 @@ export default function Watchlist() {
 
   // Initial bootstrap: device token + load local items, then sync with server.
   useEffect(() => {
+    if (location.hash==='#watchlist') document.getElementById('watchlist')?.scrollIntoView()
     const t = getOrCreateToken()
     setToken(t)
     setItems(loadLocal())

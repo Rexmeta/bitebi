@@ -19,12 +19,14 @@ export const adMode = resolveMode(process.env.NODE_ENV === 'production',
   process.env.NEXT_PUBLIC_AD_MODE, process.env.NEXT_PUBLIC_MANUAL_ADS)
 
 export function placement(path: string, ready: boolean, mode: Mode,
-  confirmed = process.env.NEXT_PUBLIC_AD_DISPLAY_SLOTS || ''): Unit | 'auto' | null {
+  confirmed = process.env.NEXT_PUBLIC_AD_DISPLAY_SLOTS || '',
+  holdout = process.env.NEXT_PUBLIC_AD_HOLDOUT_PATH): Unit | 'auto' | null {
   if (!ready || mode === 'off') return null
   const unit = path === '/money-tracker' ? display.horizontal :
     /^(?:\/|\/fear-greed|\/stablecoins(?:\/[^/]+)?|\/(?:coin|glossary|topic)\/[^/]+|\/daily-report\/\d{4}-\d{2}-\d{2})$/.test(path)
       ? display.content : null
   if (!unit) return null
   if (mode === 'auto') return 'auto'
+  if (holdout === path) return null
   return confirmed.split(',').some(id => id.trim() === unit.id) ? unit : null
 }

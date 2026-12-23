@@ -60,8 +60,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const price = coin?.market_data?.current_price?.usd
   const priceStr = price ? `$${price.toLocaleString()}` : ''
 
-  const title = `${krName} (${coin?.symbol?.toUpperCase() || id.toUpperCase()}) 실시간 시세`
-  const description = `${krName} 실시간 가격 ${priceStr}, 24시간 변동률, 시가총액, 차트 및 관련 뉴스를 확인하세요. 비테비에서 ${krName}의 최신 시장 동향을 분석합니다.`
+  const title = `${krName} (${coin?.symbol?.toUpperCase() || id.toUpperCase()}) 시세`
+  const description = `${krName} 가격 ${priceStr}, 24시간 변동률, 시가총액, 차트 및 관련 뉴스를 확인하세요. 비테비에서 ${krName}의 최신 시장 동향을 분석합니다.`
 
   return {
     title,
@@ -98,7 +98,7 @@ export default async function CoinDetailPage({ params }: { params: Promise<{ id:
         '@context': 'https://schema.org',
         '@type': 'FinancialProduct',
         name: `${krName} (${coin.symbol?.toUpperCase()})`,
-        description: `${krName} 실시간 시세 및 시장 데이터`,
+        description: `${krName} 시세 및 시장 데이터`,
         url: `${SITE_URL}/coin/${id}`,
         image: coin.image?.large,
         provider: {

@@ -1,6 +1,5 @@
 'use client'
 import React, { useEffect, useState } from 'react'
-import AdBanner from '../components/AdBanner'
 import AffiliateCta from '../components/AffiliateCta'
 import RelatedContent, { getRelatedLinks } from '../components/RelatedContent'
 import { useMoneyTrackerData } from './hooks/useMoneyTrackerData'
@@ -41,6 +40,8 @@ const MoneyTrackerPage = ({ aiSummary }: { aiSummary?: React.ReactNode }) => {
   } = useMoneyTrackerData()
 
   useEffect(() => {
+    const watch=()=>{ if(location.hash==='#watchlist') setActiveTab('overview') }
+    window.addEventListener('hashchange',watch)
     const handler = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey) {
         const map: Record<string, string> = {
@@ -51,7 +52,7 @@ const MoneyTrackerPage = ({ aiSummary }: { aiSummary?: React.ReactNode }) => {
       }
     }
     window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
+    return () => {window.removeEventListener('hashchange',watch);window.removeEventListener('keydown', handler)}
   }, [])
 
   function notify(message: string, type: string = 'info') {
@@ -262,11 +263,6 @@ const MoneyTrackerPage = ({ aiSummary }: { aiSummary?: React.ReactNode }) => {
         </div>
       </div>
 
-      {/* ── 광고 ──────────────────────────────────────── */}
-      <div className="max-w-[1400px] mx-auto px-4 md:px-6 pt-4">
-        <AdBanner ready={(!loading || !!lastFetchTime) && !error && !!(monetaryData || defiStats || stablecoinData)} />
-      </div>
-
       {/* ── 탭 네비게이션 ─────────────────────────────── */}
       <div className="max-w-[1400px] mx-auto px-4 md:px-6 mt-4">
         <div className="flex gap-0.5 bg-[#161b22] border border-[#21262d] rounded-xl p-1 overflow-x-auto scrollbar-none">
@@ -332,7 +328,7 @@ const MoneyTrackerPage = ({ aiSummary }: { aiSummary?: React.ReactNode }) => {
       {/* ── 알림 토스트 ───────────────────────────────── */}
       {notification && (
         <div
-          className="fixed bottom-6 right-6 z-50 px-5 py-3 rounded-xl shadow-2xl text-sm font-medium flex items-center gap-2"
+          className="fixed bottom-20 md:bottom-6 right-6 z-50 px-5 py-3 rounded-xl shadow-2xl text-sm font-medium flex items-center gap-2"
           style={{
             background: notification.type === 'success' ? '#10b981' : '#3b82f6',
           }}

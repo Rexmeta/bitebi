@@ -52,14 +52,14 @@ export default async function Page({params}: Props) {
           </p>
         </div>
 
+        {/* 인아티클 광고 */}
+        <AdBanner ready={data.fullExplanation.trim().length + data.howItWorks.trim().length >= 180} />
+
         {/* 상세 설명 */}
         <div className="bg-gray-800 rounded-xl p-6 mb-6">
           <h2 className="text-lg font-bold text-yellow-400 mb-4">📖 상세 설명</h2>
           <p className="text-gray-300 leading-relaxed whitespace-pre-wrap">{data.fullExplanation}</p>
         </div>
-
-        {/* 인아티클 광고 */}
-        <AdBanner ready={data.fullExplanation.trim().length + data.howItWorks.trim().length >= 180} />
 
         {/* 작동 원리 */}
         <div className="bg-gray-800 rounded-xl p-6 mb-6">

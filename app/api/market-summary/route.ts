@@ -36,14 +36,15 @@ export async function GET() {
     const g = json.data
 
     const data = {
-      totalMarketCap: g.total_market_cap?.usd || 0,
-      totalVolume24h: g.total_volume?.usd || 0,
-      btcDominance: g.market_cap_percentage?.btc || 0,
-      ethDominance: g.market_cap_percentage?.eth || 0,
-      activeCryptocurrencies: g.active_cryptocurrencies || 0,
-      marketCapChangePercentage24h: g.market_cap_change_percentage_24h_usd || 0,
+      totalMarketCap: g.total_market_cap?.usd,
+      totalVolume24h: g.total_volume?.usd,
+      btcDominance: g.market_cap_percentage?.btc,
+      ethDominance: g.market_cap_percentage?.eth,
+      activeCryptocurrencies: g.active_cryptocurrencies,
+      marketCapChangePercentage24h: g.market_cap_change_percentage_24h_usd,
     }
 
+    if (!Object.values(data).every(Number.isFinite)) throw new Error("Incomplete market summary")
     cache = { data, timestamp: Date.now() }
 
     return NextResponse.json({ success: true, data })

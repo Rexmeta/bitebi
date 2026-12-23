@@ -1,3 +1,5 @@
+import MarketNext from './components/MarketNext'
+import { published } from '@/lib/publications'
 import Analytics from './components/Analytics'
 // src/app/layout.tsx
 import './globals.css'
@@ -57,8 +59,8 @@ export const metadata: Metadata = {
   other: { 'google-adsense-account': AD_CLIENT },
   manifest: '/manifest.webmanifest',
   icons: {
-    icon: '/icon.png',
-    apple: '/apple-icon.png',
+    icon: '/icon-512x512.png',
+    apple: '/icon-512x512.png',
   },
 }
 
@@ -68,6 +70,7 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
 
+  const reading = (['dailyReports','topics','glossaryTerms'] as const).flatMap(kind=>published(kind).slice(0,1).map(({href,title})=>({href,title})))
   return (
     <html lang="ko">
       <head>
@@ -102,6 +105,7 @@ export default function RootLayout({
         <Analytics />
         <main className="max-w-7xl mx-auto px-4 py-6">
           <AdSenseInitializer>{children}</AdSenseInitializer>
+          <MarketNext reading={reading} />
         </main>
         <SiteFooter />
 

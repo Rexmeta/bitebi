@@ -6,6 +6,7 @@ import { listMetrics, MetricDefinition } from '@/lib/metrics'
 
 interface MetricSnapshot {
   id: string
+  estimated?:boolean
   current: number | string | null
   history: { date: string; value: number }[]
 }
@@ -36,9 +37,10 @@ function fmtValue(v: any, unit: string): string {
 }
 
 function periodChange(history: { date: string; value: number }[], days: number): number | null {
-  if (history.length < days + 1) return null
+  if (!history.length) return null
   const cur = history[history.length - 1]?.value
-  const prev = history[history.length - 1 - days]?.value
+  const lastDate = Date.parse(history[history.length-1].date)
+    const prev = history.find(p=>Date.parse(p.date)===lastDate-days*86400000)?.value
   if (!prev) return null
   return ((cur - prev) / prev) * 100
 }
@@ -91,7 +93,7 @@ export default function CoreKpiGrid() {
           const r = await fetch(`/api/metric-data/${m.id}`, { cache: 'no-store' })
           const j = await r.json()
           if (r.ok && j.success) {
-            return { id: m.id, current: j.data.current, history: j.data.history || [] } as MetricSnapshot
+            return { id: m.id, estimated:j.data.estimated, current: j.data.current, history: j.data.history || [] } as MetricSnapshot
           }
         } catch { /* retry transient startup/network failures */ }
         if (attempt < 2) {
@@ -163,7 +165,7 @@ export default function CoreKpiGrid() {
               <div className="flex items-center justify-between mb-2 gap-1">
                 <div className="text-xs text-gray-400 flex items-center gap-1.5 truncate">
                   {m.shortTitle}
-                  {m.isProxy && (
+                  {(m.isProxy || snap?.estimated) && (
                     <span title="원본 데이터가 아닌 파생/근사 지표입니다" className="text-[9px] text-amber-300 border border-amber-300/40 rounded px-1 py-0.5 leading-none">
                       근사
                     </span>

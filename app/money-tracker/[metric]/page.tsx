@@ -33,7 +33,7 @@ async function fetchMetricData(id: string, base: string) {
     const r = await fetch(`${base}/api/metric-data/${id}`, { cache: 'no-store' })
     const j = await r.json()
     if (!j.success) return null
-    return j.data as { current: any; history: { date: string; value: number }[]; source: string }
+    return j.data as { current: any; history: { date: string; value: number }[]; source: string; fetchedAt:string; estimated:boolean; stale:boolean }
   } catch { return null }
 }
 
@@ -49,9 +49,10 @@ export default async function MetricPage({ params }: { params: Promise<{ metric:
   const current = typeof data?.current === 'number' || typeof data?.current === 'string' ? data?.current : last
 
   const periodChange = (days: number) => {
-    if (history.length < days + 1) return null
+    if (!history.length) return null
     const cur = history[history.length - 1]?.value
-    const prev = history[history.length - 1 - days]?.value
+    const lastDate = Date.parse(history[history.length-1].date)
+    const prev = history.find(p=>Date.parse(p.date)===lastDate-days*86400000)?.value
     if (!prev) return null
     return ((cur - prev) / prev) * 100
   }
@@ -77,7 +78,7 @@ export default async function MetricPage({ params }: { params: Promise<{ metric:
           <div className="flex items-center gap-2 text-xs text-gray-400 mb-2 flex-wrap">
             <span className="px-2 py-0.5 rounded-full bg-[#21262d] border border-[#30363d]">{m.category.toUpperCase()}</span>
             <span>· 단위 {m.unit}</span>
-            {m.isProxy && (
+            {(m.isProxy || data?.estimated) && (
               <span title="원본 데이터가 아닌 파생/근사 지표입니다" className="px-2 py-0.5 rounded-full text-amber-300 border border-amber-300/40">
                 근사 / 파생 지표
               </span>
@@ -85,11 +86,12 @@ export default async function MetricPage({ params }: { params: Promise<{ metric:
           </div>
           <h1 className="text-2xl md:text-3xl font-bold text-white mb-2">{m.title}</h1>
           <p className="text-sm text-gray-300 leading-relaxed max-w-3xl">{m.description}</p>
+          <p className="text-xs leading-relaxed mt-3 text-gray-400 break-words">출처: {m.source} · 마지막 관측일 {history.at(-1)?.date || '미제공'}{data && ` · 조회 ${new Date(data.fetchedAt).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})} KST`}{data?.stale && ' · 갱신 지연'}</p>
         </header>
 
         {/* KPI grid */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-          <KpiBox label="현재값" value={typeof current === 'number' ? current.toLocaleString(undefined, { maximumFractionDigits: 4 }) : String(current ?? '-')} />
+          <KpiBox label="최근 값" value={typeof current === 'number' ? current.toLocaleString(undefined, { maximumFractionDigits: 4 }) : String(current ?? '-')} />
           <KpiBox label="1D" value={fmt(c1d)} valueClass={fmtChangeColor(c1d)} />
           <KpiBox label="7D" value={fmt(c7d)} valueClass={fmtChangeColor(c7d)} />
           <KpiBox label="30D" value={fmt(c30d)} valueClass={fmtChangeColor(c30d)} />
@@ -101,13 +103,13 @@ export default async function MetricPage({ params }: { params: Promise<{ metric:
             <h2 className="text-sm font-bold text-white">장기 추이</h2>
             <MetricExportButtons metricId={m.id} />
           </div>
-          <div className="h-[360px]">
-            <MetricChart history={history} unit={m.unit} />
+          <div className={history.length?"h-[360px]":""}>
+            {history.length ? <MetricChart history={history} unit={m.unit} /> : <p className="text-sm text-gray-400">표시할 과거 데이터가 없습니다.</p>}
           </div>
         </div>
 
         {/* Definition */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6 break-words">
           <DefBox title="정의" body={m.description} />
           <DefBox title="계산식 / 데이터 소스">
             <code className="block bg-[#0d1117] border border-[#21262d] rounded-lg px-3 py-2 text-xs text-emerald-300 font-mono mb-2">{m.formula}</code>
@@ -158,7 +160,7 @@ function KpiBox({ label, value, valueClass = 'text-white' }: { label: string; va
   return (
     <div className="bg-[#161b22] border border-[#21262d] rounded-xl p-4">
       <div className="text-xs text-gray-400 mb-1">{label}</div>
-      <div className={`text-xl font-bold ${valueClass}`}>{value}</div>
+      <div className={`break-all text-base sm:text-xl font-bold ${valueClass}`}>{value}</div>
     </div>
   )
 }

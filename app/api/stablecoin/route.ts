@@ -49,9 +49,9 @@ export async function GET() {
 
     for (const s of usdPegged.slice(0, 20)) {
       const mcap = s.circulating?.peggedUSD || 0
-      const prevDay = s.circulatingPrevDay?.peggedUSD || mcap
-      const prevWeek = s.circulatingPrevWeek?.peggedUSD || mcap
-      const prevMonth = s.circulatingPrevMonth?.peggedUSD || mcap
+      const prevDay = s.circulatingPrevDay?.peggedUSD ?? null
+      const prevWeek = s.circulatingPrevWeek?.peggedUSD ?? null
+      const prevMonth = s.circulatingPrevMonth?.peggedUSD ?? null
 
       const symbol = (s.symbol || '').toUpperCase()
       if (!symbol) continue
@@ -60,15 +60,15 @@ export async function GET() {
         id: s.id,
         name: s.name,
         symbol,
-        price: s.price || 1,
+        price: Number.isFinite(s.price) ? s.price : null,
         market_cap: mcap,
         circulating_supply: mcap,
-        dominance: totalSupply > 0 ? (mcap / totalSupply) * 100 : 0,
+        dominance: totalSupply > 0 ? (mcap / totalSupply) * 100 : null,
         // ✅ FIX: correct change calculations using prevWeek
-        circulation_change_24h: mcap - prevDay,
-        circulation_percent_change_24h: prevDay > 0 ? ((mcap - prevDay) / prevDay) * 100 : 0,
-        circulation_percent_change_7d: prevWeek > 0 ? ((mcap - prevWeek) / prevWeek) * 100 : 0,
-        circulation_percent_change_30d: prevMonth > 0 ? ((mcap - prevMonth) / prevMonth) * 100 : 0,
+        circulation_change_24h: prevDay != null ? mcap - prevDay : null,
+        circulation_percent_change_24h: prevDay > 0 ? ((mcap - prevDay) / prevDay) * 100 : null,
+        circulation_percent_change_7d: prevWeek > 0 ? ((mcap - prevWeek) / prevWeek) * 100 : null,
+        circulation_percent_change_30d: prevMonth > 0 ? ((mcap - prevMonth) / prevMonth) * 100 : null,
         // Chain breakdown
         chains: Object.entries(s.chainCirculating || {})
           .map(([chain, data]: [string, any]) => ({

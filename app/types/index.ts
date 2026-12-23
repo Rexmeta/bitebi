@@ -77,20 +77,20 @@ export interface StablecoinMetric {
 }
 
 export interface StablecoinStats {
-  circulation: number
-  circulation_change_24h: number
-  circulation_percent_change_24h: number
+  circulating_supply: number
+  circulation_change_24h: number|null
+  circulation_percent_change_24h: number|null
+  circulation_percent_change_7d: number|null
+  circulation_percent_change_30d: number|null
   name: string
-  price: number
-  price_percent_change_24h: number
+  price: number|null
   symbol: string
-  volume: number
-  volume_change_24h: number
-  volume_percent_change_24h: number
+  last_updated: string
+  chains: {chain:string;circulating:number}[]
 }
 
 export interface StablecoinData {
-  [key: string]: StablecoinStats
+  data: Record<string,StablecoinStats>
 }
 
 export { type SocialFeed, type SocialSource } from './social'

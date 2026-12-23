@@ -18,7 +18,7 @@ function formatNumber(num: number): string {
   return `$${num.toLocaleString()}`
 }
 
-export default function MarketSummaryCard() {
+export default function MarketSummaryCard({onReady}:{onReady?:(ready:boolean)=>void}) {
   const [data, setData] = useState<MarketSummary | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -26,13 +26,14 @@ export default function MarketSummaryCard() {
     fetch('/api/market-summary')
       .then(res => res.json())
       .then(json => {
-        if (json.success) {
+        if (json.success && json.data?.totalMarketCap>0) {
+          onReady?.(true)
           setData(json.data)
         }
         setLoading(false)
       })
       .catch(() => setLoading(false))
-  }, [])
+  }, [onReady])
 
   if (loading) {
     return (
@@ -92,7 +93,7 @@ export default function MarketSummaryCard() {
 
   return (
     <div className="mb-6">
-      <h2 className="text-lg font-semibold text-yellow-400 mb-3">📈 오늘의 시장</h2>
+      <h2 className="text-lg font-semibold text-yellow-400 mb-3">📈 시장 요약 · CoinGecko</h2>
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
         {cards.map((card) => (
           <div

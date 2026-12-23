@@ -37,7 +37,7 @@ async function moneyTrackerContent() {
   const tldr = [
     `Global M2 liquidity is ${fmtUsd(globalM2)}${m?.globalM2Estimated ? ' (partly estimated)' : ''}, the macro backdrop Bitebi compares against Bitcoin.`,
     `Crypto sentiment reads ${fgLatest ? `${fgLatest.value}/100 (${fgLatest.value_classification})` : 'unavailable right now'}; the Korea BTC premium is ${fmtPct(kimchi)}.`,
-    'All figures are live API values rendered on the server; anything marked Unavailable failed to load and is not estimated.',
+    'Cached observations have different reporting periods. Estimates are marked; unavailable observations are omitted from comparisons.',
   ]
   const faqs: Faq[] = [
     { q: 'What is global M2 and why does it matter for crypto?', a: 'M2 is a broad measure of money supply. Bitebi sums major-economy M2 into one global liquidity line, because expanding liquidity has historically coincided with stronger risk-asset and Bitcoin performance.' },

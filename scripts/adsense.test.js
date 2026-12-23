@@ -82,3 +82,27 @@ test('navigation cancels pending request, blocked and unfilled slots collapse', 
   empty.near(); await tick(); empty.ad.dataset.adStatus='unfilled'; empty.MutationObserver()
   assert.equal(empty.collapsed,true); empty.stop()
 })
+
+for(const width of [360,1200]) test(`delayed ${width}px slots handle both outcomes once`,async()=>{
+  for(const state of ['filled','unfilled']) {
+    let release
+    const r=mount(width,new Set(),()=>new Promise(resolve=>{release=resolve}))
+    r.near();r.near();r.ResizeObserver();await tick()
+    assert.equal(window.adsbygoogle.length,0)
+    release();await tick();assert.equal(window.adsbygoogle.length,1)
+    r.ad.dataset.adStatus=state;r.MutationObserver();r.ResizeObserver()
+    assert.equal(r.collapsed,state==='unfilled');assert.equal(window.adsbygoogle.length,1);r.stop()
+  }
+})
+test('holdout changes one manual route only',()=>{
+  assert.equal(placement('/',true,'manual',ids,'/'),null)
+  assert.ok(placement('/money-tracker',true,'manual',ids,'/'))
+  assert.equal(placement('/',true,'auto',ids,'/'),'auto')
+})
+test('stablecoin rows use the API envelope and never invent missing data',()=>{
+  const {stableRows,change,price}=require('../lib/stableView')
+  const coin={name:'Tether',symbol:'USDT',circulating_supply:52,chains:[{chain:'Tron',circulating:3}]}
+  const rows=stableRows({data:{USDT:coin,missing:{}},count:2,source:'defillama'})
+  assert.equal(rows.length,1);assert.equal(rows[0].circulation,52);assert.equal(rows[0].chains[0].chain,'Tron')
+  assert.equal(price(null),'—');assert.equal(change(null),'—');assert.equal(change(0),'0.00%')
+})

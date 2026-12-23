@@ -8,6 +8,7 @@ import RelatedContent, { getRelatedLinks } from '../../components/RelatedContent
 import type { Article } from '../../types'
 
 interface CoinDetailData {
+  last_updated?:string
   id: string
   symbol: string
   name: string
@@ -44,6 +45,7 @@ function stripHtml(html: string): string {
 }
 
 function formatNumber(num: number): string {
+  if (!Number.isFinite(num)) return "—"
   if (num >= 1e12) return `$${(num / 1e12).toFixed(2)}T`
   if (num >= 1e9) return `$${(num / 1e9).toFixed(2)}B`
   if (num >= 1e6) return `$${(num / 1e6).toFixed(2)}M`
@@ -51,6 +53,7 @@ function formatNumber(num: number): string {
 }
 
 function formatSupply(num: number): string {
+  if (!Number.isFinite(num)) return "—"
   if (num >= 1e9) return `${(num / 1e9).toFixed(2)}B`
   if (num >= 1e6) return `${(num / 1e6).toFixed(2)}M`
   return num.toLocaleString()
@@ -125,7 +128,7 @@ export default function CoinDetailClient({
       .finally(() => setNewsLoading(false))
   }, [coin, krName])
 
-  if (!coin) {
+  if (!coin?.market_data?.current_price?.usd) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
@@ -154,9 +157,10 @@ export default function CoinDetailClient({
         )}
         <div>
           <h1 className="text-xl sm:text-3xl font-bold text-yellow-400">
-            {krName} ({coin.symbol.toUpperCase()}) 실시간 시세
+            {krName} ({coin.symbol.toUpperCase()}) 시세
           </h1>
-          <p className="text-gray-400 text-sm">시가총액 순위 #{md.market_cap_rank}</p>
+          <p className="text-gray-400 text-sm">시가총액 순위 {md.market_cap_rank || '—'} · CoinGecko</p>
+          <p className="text-xs text-gray-400 mt-1">관측 {coin.last_updated?new Date(coin.last_updated).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' KST':'시각 미제공'}</p>
         </div>
       </div>
 
@@ -205,11 +209,11 @@ export default function CoinDetailClient({
           <div className="space-y-3">
             <div className="flex justify-between">
               <span className="text-gray-400">시가총액</span>
-              <span>{formatNumber(md.market_cap.usd)}</span>
+              <span>{formatNumber(md.market_cap?.usd)}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-gray-400">24시간 거래량</span>
-              <span>{formatNumber(md.total_volume.usd)}</span>
+              <span>{formatNumber(md.total_volume?.usd)}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-gray-400">유통량</span>
@@ -267,23 +271,24 @@ export default function CoinDetailClient({
 
       <AffiliateCta slot="exchange" />
 
-      {/* 실시간 차트 */}
+      {/* 거래 차트 */}
       <div className="bg-[#161b22] rounded-lg p-4 border border-[#2d333b] mb-8">
-        <h2 className="text-lg font-semibold text-yellow-300 mb-3">{krName} 실시간 차트</h2>
+        <h2 className="text-lg font-semibold text-yellow-300 mb-3">{krName} 거래 차트</h2>
         <iframe
           src={`https://s.tradingview.com/widgetembed/?frameElementId=tvchart&symbol=BINANCE:${tradingSymbol}&interval=1D&theme=dark&style=1&timezone=Asia%2FSeoul&withdateranges=1&hide_side_toolbar=0&allow_symbol_change=1&saveimage=1&toolbarbg=f1f3f6`}
           width="100%"
           height="500"
+          loading="lazy"
           frameBorder="0"
           allowFullScreen
           className="w-full rounded h-[350px] sm:h-[500px]"
-          title={`${krName} 실시간 차트`}
+          title={`${krName} 거래 차트`}
         />
       </div>
 
-      {/* ── 차트 아래 광고 ── */}
+      <p className="text-sm text-gray-400 leading-relaxed">상단 가격은 CoinGecko의 달러 집계값이고 차트는 TradingView의 Binance USDT 거래쌍입니다. 거래소와 기준 통화가 달라 가격 차이가 날 수 있습니다.</p>
       <div className="my-6">
-        <AdBanner ready={md.current_price.usd > 0} />
+        <AdBanner ready={md.current_price.usd > 0 && stripHtml(coin.description?.ko || coin.description?.en || "").length>=180} />
       </div>
 
       {/* 코인 소개 */}
