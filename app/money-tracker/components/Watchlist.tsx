@@ -1,4 +1,5 @@
 'use client'
+import { trackEvent } from '@/lib/analytics'
 import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { listMetrics } from '@/lib/metrics'
@@ -113,11 +114,15 @@ export default function Watchlist() {
   const addItem = () => {
     if (!add) return
     if (items.find(i => i.metricId === add)) return
+    trackEvent('mt_watchlist_add', {metric:add})
     persist([...items, { metricId: add }])
   }
   const removeItem = (id: string) => persist(items.filter(i => i.metricId !== id))
-  const setThreshold = (id: string, threshold: number, direction: 'above' | 'below') =>
+  const setThreshold = (id: string, threshold: number, direction: 'above' | 'below') => {
+    const before = items.find(i=>i.metricId===id)
+    if (Number.isFinite(threshold) && direction && (threshold!==before?.threshold || direction!==before?.direction)) trackEvent('mt_watchlist_alert_set',{metric:id})
     persist(items.map(i => i.metricId === id ? { ...i, threshold, direction } : i))
+  }
 
   const saveEmail = () => {
     const v = email.trim()

@@ -1,3 +1,4 @@
+import { trackEvent } from './analytics'
 import { AD_CLIENT, AD_SCRIPT, type Unit } from './adsense'
 
 let loader: Promise<void> | undefined
@@ -27,7 +28,8 @@ export function observeSlot(host: HTMLElement, unit: Unit, requested: Set<string
     status?.disconnect()
     clearTimeout(timer)
   }
-  const fail = () => { if (active) { stop(); collapse() } }
+  const report = (state:'requested'|'failed'|'filled'|'unfilled') => trackEvent('slot_state',{slot:unit.id,state})
+  const fail = (state:'failed'|'unfilled'='failed') => { if (active) { report(state); stop(); collapse() } }
   const eligible = () => active && near && host.isConnected && host.getBoundingClientRect().width > 0
   async function attempt() {
     if (loading || pushed || !eligible()) return
@@ -35,7 +37,7 @@ export function observeSlot(host: HTMLElement, unit: Unit, requested: Set<string
     try {
       await load()
       if (!eligible()) return
-      if (requested.has(unit.id)) return fail()
+      if (requested.has(unit.id)) { stop(); collapse(); return }
       const ad = document.createElement('ins')
       ad.className = 'adsbygoogle'
       ad.style.display = 'block'
@@ -44,16 +46,20 @@ export function observeSlot(host: HTMLElement, unit: Unit, requested: Set<string
       visibility.disconnect()
       size.disconnect()
       status = new MutationObserver(() => {
-        if (ad.dataset.adStatus === 'unfilled') fail()
-        if (ad.dataset.adStatus === 'filled') stop()
+        if (!active) return
+        if (ad.dataset.adStatus === 'unfilled') fail('unfilled')
+        if (ad.dataset.adStatus === 'filled') { report('filled'); stop() }
       })
       status.observe(ad, { attributes: true, attributeFilter: ['data-ad-status'] })
       timer = setTimeout(() => {
-        if (ad.dataset.adStatus === 'filled' || ad.querySelector('iframe')) stop()
+        if (ad.dataset.adStatus === 'filled') { report('filled'); stop() }
+        else if (ad.dataset.adStatus === 'unfilled') fail('unfilled')
+        else if (ad.querySelector('iframe')) stop()
         else fail()
       }, 30000)
       pushed = true
       requested.add(unit.id)
+      report('requested')
       const w = window as Window & { adsbygoogle?: unknown[] }
       ;(w.adsbygoogle ||= []).push({})
     } catch { fail() } finally { loading = false }

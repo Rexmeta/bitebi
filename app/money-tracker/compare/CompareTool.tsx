@@ -1,4 +1,5 @@
 'use client'
+import { trackEvent } from '@/lib/analytics'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import Chart from 'chart.js/auto'
 import { listMetrics } from '@/lib/metrics'
@@ -89,6 +90,7 @@ export default function CompareTool() {
     setLoading(true)
     Promise.all([loadMetric(a), loadMetric(b)]).then(([da, db]) => {
       if (cancelled) return
+      if (alignByDate(da?.history || [],db?.history || []).dates.length) trackEvent('mt_compare_render',{metric:a,second:b})
       setAData(da?.history || [])
       setBData(db?.history || [])
       setLoading(false)
@@ -131,6 +133,7 @@ export default function CompareTool() {
 
   const downloadPng = () => {
     if (!canvasRef.current) return
+    trackEvent('mt_export_click',{metric:a,second:b,format:'png'})
     const url = canvasRef.current.toDataURL('image/png')
     const link = document.createElement('a')
     link.href = url

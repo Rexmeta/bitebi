@@ -1,4 +1,5 @@
 'use client'
+import { trackEvent } from '@/lib/analytics'
 import Link from 'next/link'
 
 interface RelatedLink {
@@ -33,6 +34,7 @@ export default function RelatedContent({ links }: RelatedContentProps) {
           <Link
             key={link.href}
             href={link.href}
+            onClick={() => trackEvent('related_open', {destination:link.href})}
             className="flex items-start gap-3 p-3 rounded-lg bg-[#0d1117] border border-[#2d333b] hover:border-yellow-400/50 transition-colors"
           >
             <span className="text-2xl">{link.icon}</span>

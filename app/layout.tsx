@@ -1,3 +1,4 @@
+import Analytics from './components/Analytics'
 // src/app/layout.tsx
 import './globals.css'
 import type { Metadata, Viewport } from 'next'
@@ -98,6 +99,7 @@ export default function RootLayout({
           </nav>
         </header>
 
+        <Analytics />
         <main className="max-w-7xl mx-auto px-4 py-6">
           <AdSenseInitializer>{children}</AdSenseInitializer>
         </main>

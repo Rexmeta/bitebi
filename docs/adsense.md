@@ -25,3 +25,22 @@ SPA 이동에서는 이미 실행된 Google 스크립트가 남습니다. 로더
 4. 확인 후 공개 설정 `NEXT_PUBLIC_CMP_PROVIDER=google`을 기록합니다. `npm run check:trust`는 빌드 전에 이메일 형식과 운영자 설정 선언을 확인하며 누락 시 실패합니다. 이 값은 동의 신호도 아니고 실제 게시·인증 증명도 아닙니다. 분석 목적 동의는 Google의 명시적 허용값만 인정합니다. Google 태그가 차단되거나 상태가 미확정인 경우 허용을 추정하지 않습니다.
 
 참고: [Google 공식 API](https://developers.google.com/funding-choices/fc-api-docs), [Google 유럽 동의 요건](https://support.google.com/adsense/answer/13554116?hl=ko)
+
+## GA4와 AdSense 대조
+
+1. GA4 웹 스트림의 측정 ID를 `NEXT_PUBLIC_GA4_ID`로 지정하고 `npm run check:trust`로 확인 후 빌드합니다. 인라인·GTM 중복 태그를 제거하고 스트림의 향상된 측정(특히 기록 변경 페이지뷰, 이탈 클릭, 스크롤, 검색, 다운로드)을 끕니다. URL 쿼리·이메일 데이터 삭제를 설정합니다. 이 설정은 Google 자체 자동 이벤트의 중복·원문 링크 전송 방지에 필요합니다.
+2. Google 개인정보 보호 및 메시지에서 동의 모드와 분석 저장소 선택을 확인합니다. 명시적 허용 전에는 GA 태그를 삽입하지 않으며, 거부·철회·미확정·비적용 상태에서는 이벤트를 보내지 않습니다. 광고 차단, Google CMP 미로드, 비적용 지역은 데이터 공백이 될 수 있습니다. CMP 태그가 없는 화면에서는 별도 허용 신호를 가정하지 않습니다.
+3. AdSense 계정의 액세스 및 승인 → Google Analytics 통합에서 동일 사이트의 GA4 속성을 연결합니다. 두 계정의 연결 권한 및 GA4 관리의 제품 연결을 확인하세요. 시차와 통화 기준을 맞추고 연결 전 기간과 이후 기간을 분리합니다. 사이트는 계정 설정을 자동 변경하지 않습니다.
+4. GA4 관리에서 이벤트 범위 맞춤 측정기준 `page_type`, `next_type`, `metric`, `second`, `format`, `depth`, `slot`, `slot_status`, `vital`과 숫자 측정항목 `vital_value`를 등록합니다. 실시간 보고서에서 최초 조회와 경로 이동당 `page_view` 1건, 구간별 `scroll_depth` 1건, `related_open`, `mt_kpi_card_click`, `mt_watchlist_add`, `mt_watchlist_alert_set`, `mt_compare_render`, `mt_export_click`을 확인합니다. 개인 입력값·원문 URL 대신 화면 유형 및 등록된 지표만 사용합니다. 세부 글의 주소는 유형별로 묶습니다.
+5. `slot_state`는 수동 광고 요청 시도(requested), Google 상태 속성(filled/unfilled), 로드·요청 실패(failed)만 관찰합니다. 미확정은 채움으로 세지 않습니다. 클릭·광고 내부·광고 수익은 추적하지 않습니다. `web_vital`은 문서 진입 화면 기준 LCP·INP(ms), CLS(무단위)를 구분합니다. SPA 후속 화면별 독립 측정값은 아닙니다. p75는 원시 이벤트에서 각각 계산합니다.
+
+|비교 항목|분자 / 분모|확인 위치|
+|---|---|---|
+|페이지 RPM|예상 수익 × 1,000 / 페이지 조회수|AdSense|
+|세션당 수익|연결된 광고 수익 / 같은 집합의 세션 수|GA4 탐색|
+|커버리지|광고가 반환된 요청 / 전체 광고 요청|AdSense|
+|Active View 조회 가능 비율|조회 가능한 노출 / 측정 가능한 노출|AdSense|
+|참여율|참여 세션 / 전체 세션|GA4|
+|다음 화면 이동률|다음 내부 화면이 있는 세션 / 해당 화면 진입 세션|GA4 경로 탐색|
+
+기준표: 최근 완료된 28일과 직전 28일을 기기(모바일·PC·태블릿), 국가, 세션 유입 채널, 방문 시작 화면 유형별로 나눠 위 지표와 세션·노출 수를 기록합니다. AdSense에 없는 유입 차원은 GA4 연결 자료에서만 확인합니다. GA4 동의 세션으로 AdSense 전체 수익을 나누지 않습니다. 분모 0, 동의 누락, 연결 전, 표본 부족은 0원이 아닌 ‘판정 보류’입니다. 참여율·조회 가능 비율과 실측 성능 악화를 함께 점검합니다.

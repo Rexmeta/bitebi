@@ -9,7 +9,7 @@ type GoogleFc = {
   showRevocationMessage?: () => void
   getGoogleConsentModeValues?: () => { analyticsStoragePurposeConsentStatus?: number }
 }
-type Browser = {
+export type Browser = {
   googlefc?: GoogleFc
   __tcfapi?: (command: string, version: number, callback: (tc: {gdprApplies?: boolean; listenerId?: number}, ok: boolean) => void, id?: number) => void
 }
