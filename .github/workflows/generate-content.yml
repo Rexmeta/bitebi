@@ -37,6 +37,7 @@ jobs:
         run: |
           npm run generate:daily
           npm run update-index
+          node --test scripts/publications.test.js
 
       - name: Commit and push generated content
         run: |
@@ -50,3 +51,7 @@ jobs:
           git commit -m "chore: auto-generate daily reports and briefs"
           git pull --rebase origin "${GITHUB_REF_NAME}"
           git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      - name: Record publication verification steps
+        run: |
+          echo 'Generated files pushed. A GITHUB_TOKEN push does not trigger a second push workflow. Confirm a new production build includes this revision and run node scripts/check-publications.js against bitebi.com.' >> "$GITHUB_STEP_SUMMARY"

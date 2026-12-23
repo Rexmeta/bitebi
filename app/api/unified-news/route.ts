@@ -10,8 +10,7 @@
 
 import { NextResponse } from 'next/server'
 import Parser from 'rss-parser'
-import fs from 'fs'
-import path from 'path'
+import { published, koreaDay } from '@/lib/publications'
 import type { UnifiedFeedItem } from '@/app/types'
 
 const parser = new Parser()
@@ -80,84 +79,13 @@ async function fetchRssItems(): Promise<UnifiedFeedItem[]> {
 }
 
 // ─── 자체 생성 콘텐츠 수집 ────────────────────────────────────
-const CONTENT_ROOT = path.join(process.cwd(), 'public', 'content')
-
-function readJsonSafe<T>(filePath: string): T | null {
-  try {
-    if (!fs.existsSync(filePath)) return null
-    return JSON.parse(fs.readFileSync(filePath, 'utf-8')) as T
-  } catch {
-    return null
-  }
-}
-
-function listContentFiles(dir: string): string[] {
-  try {
-    if (!fs.existsSync(dir)) return []
-    return fs.readdirSync(dir)
-      .filter(f => f.endsWith('.json') && !f.startsWith('.'))
-      .sort()
-      .reverse()
-  } catch {
-    return []
-  }
-}
-
-interface DailyReportFile {
-  date: string
-  title: string
-  summary: string
-  generatedAt: string
-  marketOverview?: { fearGreedIndex?: number; fearGreedLabel?: string }
-}
-
-interface FlashBriefFile {
-  id: string
-  date: string
-  session: string
-  title: string
-  bullets: string[]
-  generatedAt: string
-  emoji?: string
-}
-
-interface TopicFile {
-  slug: string
-  keywordKo: string
-  keyword: string
-  title: string
-  introduction: string
-  generatedAt: string
-}
-
-interface GlossaryFile {
-  slug: string
-  termKo: string
-  term: string
-  shortDefinition: string
-  generatedAt: string
-  category: string
-}
-
-interface CoinAnalysisFile {
-  slug: string
-  coinName: string
-  coinSymbol: string
-  title: string
-  technicalAnalysis: string
-  generatedAt: string
-}
-
 function getAiContentItems(today: string): UnifiedFeedItem[] {
   const items: UnifiedFeedItem[] = []
 
   // 1. 일일 리포트 (최근 7일)
-  const reportFiles = listContentFiles(path.join(CONTENT_ROOT, 'daily-reports')).slice(0, 7)
-  for (const file of reportFiles) {
-    const data = readJsonSafe<DailyReportFile>(path.join(CONTENT_ROOT, 'daily-reports', file))
-    if (!data) continue
+  for (const {data} of published('dailyReports').slice(0,7)) {
     const isToday = data.date === today
-    const fg = data.marketOverview?.fearGreedIndex ?? 50
+    const fg = data.marketOverview.fearGreedIndex
     const emoji = fg >= 75 ? '🔥' : fg >= 55 ? '🚀' : fg >= 45 ? '📊' : fg >= 25 ? '😰' : '💀'
     items.push({
       id: `daily-report-${data.date}`,
@@ -177,10 +105,7 @@ function getAiContentItems(today: string): UnifiedFeedItem[] {
   }
 
   // 2. 플래시 브리핑 (최근 5개)
-  const briefFiles = listContentFiles(path.join(CONTENT_ROOT, 'flash-briefs')).slice(0, 5)
-  for (const file of briefFiles) {
-    const data = readJsonSafe<FlashBriefFile>(path.join(CONTENT_ROOT, 'flash-briefs', file))
-    if (!data) continue
+  for (const {data} of published('flashBriefs').slice(0,5)) {
     const isToday = data.date === today
     const sessionKo = data.session === 'morning' ? '오전' : '오후'
     items.push({
@@ -201,10 +126,7 @@ function getAiContentItems(today: string): UnifiedFeedItem[] {
   }
 
   // 3. 트렌딩 토픽 (최근 갱신 순, 최대 5개)
-  const topicFiles = listContentFiles(path.join(CONTENT_ROOT, 'topics')).slice(0, 5)
-  for (const file of topicFiles) {
-    const data = readJsonSafe<TopicFile>(path.join(CONTENT_ROOT, 'topics', file))
-    if (!data) continue
+  for (const {data} of published('topics').slice(0,5)) {
     items.push({
       id: `topic-${data.slug}`,
       title: data.title || `${data.keywordKo} 완전 분석 가이드`,
@@ -222,10 +144,7 @@ function getAiContentItems(today: string): UnifiedFeedItem[] {
   }
 
   // 4. 용어 사전 (최근 생성 순, 최대 4개 - 덜 공격적으로)
-  const glossaryFiles = listContentFiles(path.join(CONTENT_ROOT, 'glossary')).slice(0, 4)
-  for (const file of glossaryFiles) {
-    const data = readJsonSafe<GlossaryFile>(path.join(CONTENT_ROOT, 'glossary', file))
-    if (!data) continue
+  for (const {data} of published('glossaryTerms').slice(0,4)) {
     items.push({
       id: `glossary-${data.slug}`,
       title: `${data.termKo}(${data.term})란? - 완전 정리`,
@@ -240,80 +159,6 @@ function getAiContentItems(today: string): UnifiedFeedItem[] {
       badgeColor: 'green',
       emoji: '📚',
     })
-  }
-
-  // 5. 코인 주간 분석 (최신 3개)
-  const coinFiles = listContentFiles(path.join(CONTENT_ROOT, 'coin-analysis')).slice(0, 3)
-  for (const file of coinFiles) {
-    const data = readJsonSafe<CoinAnalysisFile>(path.join(CONTENT_ROOT, 'coin-analysis', file))
-    if (!data) continue
-    items.push({
-      id: `coin-${data.slug}`,
-      title: data.title || `${data.coinName} 주간 심층 분석`,
-      snippet: data.technicalAnalysis?.slice(0, 200) || `${data.coinName}(${data.coinSymbol}) 기술적 분석 및 시장 전망`,
-      pubDate: data.generatedAt,
-      source: 'Bitebi 분석',
-      category: data.coinName?.toLowerCase().includes('bitcoin') ? 'bitcoin' : 'altcoin',
-      link: `/analysis/${data.slug}`,
-      isExternal: false,
-      contentType: 'coin-analysis',
-      badgeLabel: '주간분석',
-      badgeColor: 'yellow',
-      emoji: '📈',
-    })
-  }
-
-  // ── AI 콘텐츠가 하나도 없을 때: 페이지 소개 카드 삽입 ──────────
-  // 첫 번째 GitHub Actions 실행 전에도 새 페이지가 피드에 노출되도록 함
-  if (items.length === 0) {
-    const now = new Date().toISOString()
-    items.push(
-      {
-        id: 'promo-daily-report',
-        title: '📊 매일 AI가 분석하는 암호화폐 일일 리포트 - 오늘의 시장 전망',
-        snippet: 'BTC/ETH 가격 추이, 공포탐욕지수, AI 기반 시장 전망을 매일 07:00 자동 생성합니다.',
-        pubDate: now,
-        source: 'Bitebi AI',
-        category: 'analysis',
-        link: '/daily-report',
-        isExternal: false,
-        contentType: 'daily-report',
-        pinned: false,
-        badgeLabel: 'AI 분석',
-        badgeColor: 'yellow',
-        emoji: '📊',
-      },
-      {
-        id: 'promo-glossary',
-        title: '📚 암호화폐 용어 사전 - DeFi·NFT·레이어2 완전 정리',
-        snippet: 'DeFi, NFT, 레이어2, 스테이킹 등 암호화폐 핵심 용어를 AI가 쉽게 설명합니다.',
-        pubDate: new Date(Date.now() - 60000).toISOString(),
-        source: 'Bitebi 사전',
-        category: 'general',
-        link: '/glossary',
-        isExternal: false,
-        contentType: 'glossary',
-        pinned: false,
-        badgeLabel: '용어사전',
-        badgeColor: 'green',
-        emoji: '📚',
-      },
-      {
-        id: 'promo-topic',
-        title: '🔥 트렌딩 토픽 분석 - 비트코인 ETF·이더리움 스테이킹·DeFi',
-        snippet: '최신 암호화폐 트렌드 키워드를 AI가 심층 분석. 비트코인 ETF, 이더리움 업그레이드, DeFi 최신 동향.',
-        pubDate: new Date(Date.now() - 120000).toISOString(),
-        source: 'Bitebi 토픽',
-        category: 'bitcoin',
-        link: '/topic',
-        isExternal: false,
-        contentType: 'topic',
-        pinned: false,
-        badgeLabel: '트렌딩',
-        badgeColor: 'purple',
-        emoji: '🔥',
-      }
-    )
   }
 
   return items
@@ -390,7 +235,7 @@ export async function GET(request: Request) {
       rssItems = rawCache.rss
       aiItems  = rawCache.ai
     } else {
-      const today = new Date().toISOString().split('T')[0]
+      const today = koreaDay()
       ;[rssItems, aiItems] = await Promise.all([
         fetchRssItems(),
         Promise.resolve(getAiContentItems(today)),

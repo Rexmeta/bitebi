@@ -378,6 +378,7 @@ async function main() {
     await checkHomepageAssets(baseUrl)
     await checkRoute(baseUrl, '/money-tracker')
     await checkMoneyTrackerAssets(baseUrl)
+    await require("./check-publications").checkPublications(baseUrl)
     await checkRoute(baseUrl, '/money-tracker/global-liquidity')
     await checkMetricDetailAssets(baseUrl)
     await checkStablecoinDetailRoutes(baseUrl)

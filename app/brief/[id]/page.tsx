@@ -1,9 +1,12 @@
-'use client'
-
-import { useEffect, useState } from 'react'
-import { useParams } from 'next/navigation'
 import Link from 'next/link'
-import type { FlashBrief } from '@/app/types/content'
+import { notFound } from 'next/navigation'
+import { published, publicationMeta } from '@/lib/publications'
+import PublicationNote from '@/app/components/PublicationNote'
+
+type Props = { params: Promise<{ id: string }> }
+export async function generateMetadata({params}: Props) {
+  return publicationMeta('flashBriefs',(await params).id)
+}
 
 function formatPrice(n: number): string {
   if (!n) return '$0'
@@ -16,48 +19,12 @@ function formatMarketCap(n: number): string {
   return `$${n.toLocaleString()}`
 }
 
-export default function FlashBriefPage() {
-  const { id } = useParams<{ id: string }>()
-  const [brief, setBrief] = useState<FlashBrief | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    if (!id) return
-    const [date, session] = id.split(/-(?=morning|afternoon)/)
-    setLoading(true)
-    fetch(`/api/flash-brief?date=${date}&session=${session}`)
-      .then((r) => r.json())
-      .then((json) => {
-        if (json.success) setBrief(json.data)
-        else setError(json.error ?? '데이터를 불러오지 못했습니다.')
-      })
-      .catch(() => setError('네트워크 오류가 발생했습니다.'))
-      .finally(() => setLoading(false))
-  }, [id])
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-12 h-12 border-4 border-yellow-400 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-gray-400">브리핑을 불러오는 중...</p>
-        </div>
-      </div>
-    )
-  }
-
-  if (error || !brief) {
-    return (
-      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
-        <div className="text-center">
-          <p className="text-red-400 mb-4">{error || '브리핑을 찾을 수 없습니다.'}</p>
-          <Link href="/" className="text-yellow-400 hover:underline">홈으로</Link>
-        </div>
-      </div>
-    )
-  }
-
+export default async function Page({params}: Props) {
+  const { id } = await params
+  const rows = published('flashBriefs')
+  const index = rows.findIndex(row=>row.id===id)
+  if(index < 0) notFound()
+  const brief = rows[index].data
   const changeColor = brief.marketSnapshot.btcChange >= 0 ? 'text-green-400' : 'text-red-400'
   const changeSign = brief.marketSnapshot.btcChange >= 0 ? '+' : ''
 
@@ -71,8 +38,9 @@ export default function FlashBriefPage() {
           <h1 className="text-2xl font-bold text-white">{brief.title}</h1>
           <p className="text-gray-400 text-sm mt-1">
             {brief.session === 'morning' ? '🌅 오전 브리핑' : '🌆 오후 브리핑'} ·{' '}
-            {new Date(brief.generatedAt).toLocaleString('ko-KR')}
+            AI 자동 작성
           </p>
+          <PublicationNote at={brief.generatedAt} source="CoinGecko · Alternative.me · RSS 뉴스" />
         </div>
 
         {/* 시장 스냅샷 */}
@@ -115,10 +83,10 @@ export default function FlashBriefPage() {
         {/* 네비게이션 */}
         <div className="flex gap-3 mb-6">
           <Link
-            href={`/daily-report/${brief.date}`}
+            href={published('dailyReports').find(r=>r.id===brief.date)?.href ?? '/daily-report'}
             className="flex-1 bg-yellow-500 hover:bg-yellow-400 text-black font-bold py-3 rounded-xl text-center transition-colors"
           >
-            상세 리포트 보기 →
+            일일 리포트 보기 →
           </Link>
           <Link
             href="/news"

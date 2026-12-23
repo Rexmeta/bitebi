@@ -5,6 +5,7 @@ import MetricChart from '@/app/money-tracker/[metric]/MetricChart'
 
 // Render at request-time so we don't self-fetch our own /api routes during
 // `next build` (no server is listening then).
+export const metadata = { robots: { index:false, follow:false } }
 export const dynamic = 'force-dynamic'
 
 async function fetchMetricData(id: string, base: string) {

@@ -40,11 +40,11 @@ export interface CoinAnalysis {
   title: string
   priceData: {
     current: number
-    weekHigh: number
-    weekLow: number
-    weekChange: number
+    weekHigh?: number
+    weekLow?: number
+    weekChange?: number
     marketCap: number
-    volume24h: number
+    volume24h?: number
   }
   technicalAnalysis: string  // AI 기술적 분석 (400~600자)
   onchainMetrics: string     // 온체인 지표 분석 (300~500자)

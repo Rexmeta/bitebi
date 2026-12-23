@@ -1,11 +1,14 @@
-'use client'
-
-import { useEffect, useState } from 'react'
-import { useParams } from 'next/navigation'
 import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { published, publicationMeta } from '@/lib/publications'
+import PublicationNote from '@/app/components/PublicationNote'
 import AdBanner from '@/app/components/AdBanner'
+
+type Props = { params: Promise<{ date: string }> }
+export async function generateMetadata({params}: Props) {
+  return publicationMeta('dailyReports',(await params).date)
+}
 import { FaqJsonLd } from '@/app/components/JsonLd'
-import type { DailyReport } from '@/app/types/content'
 
 function formatNumber(n: number): string {
   if (n >= 1e12) return `$${(n / 1e12).toFixed(2)}T`
@@ -14,50 +17,12 @@ function formatNumber(n: number): string {
   return `$${n.toLocaleString()}`
 }
 
-export default function DailyReportPage() {
-  const { date } = useParams<{ date: string }>()
-  const [report, setReport] = useState<DailyReport | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    if (!date) return
-    setLoading(true)
-    fetch(`/api/daily-report?date=${date}`)
-      .then((r) => r.json())
-      .then((json) => {
-        if (json.success) setReport(json.data)
-        else setError(json.error ?? '데이터를 불러오지 못했습니다.')
-      })
-      .catch(() => setError('네트워크 오류가 발생했습니다.'))
-      .finally(() => setLoading(false))
-  }, [date])
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-12 h-12 border-4 border-yellow-400 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-gray-400">AI가 시장 분석 리포트를 작성 중입니다...</p>
-          <p className="text-gray-500 text-sm mt-1">최초 생성 시 30~60초 소요될 수 있습니다</p>
-        </div>
-      </div>
-    )
-  }
-
-  if (error || !report) {
-    return (
-      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
-        <div className="text-center">
-          <p className="text-red-400 mb-4">{error || '리포트를 불러올 수 없습니다.'}</p>
-          <Link href="/daily-report" className="text-yellow-400 hover:underline">
-            목록으로 돌아가기
-          </Link>
-        </div>
-      </div>
-    )
-  }
-
+export default async function Page({params}: Props) {
+  const { date } = await params
+  const rows = published('dailyReports')
+  const index = rows.findIndex(row=>row.id===date)
+  if(index < 0) notFound()
+  const report = rows[index].data
   const fg = report.marketOverview.fearGreedIndex
   const fgColor = fg >= 75 ? 'text-green-400' : fg >= 55 ? 'text-yellow-400' : fg >= 45 ? 'text-orange-400' : 'text-red-400'
   const fgEmoji = fg >= 75 ? '🔥' : fg >= 55 ? '🚀' : fg >= 45 ? '😐' : fg >= 25 ? '😰' : '💀'
@@ -77,9 +42,7 @@ export default function DailyReportPage() {
           </div>
           <h1 className="text-2xl md:text-3xl font-bold text-yellow-400 mb-3">{report.title}</h1>
           <p className="text-gray-300 text-lg leading-relaxed">{report.summary}</p>
-          <p className="text-gray-500 text-sm mt-2">
-            생성 시각: {new Date(report.generatedAt).toLocaleString('ko-KR')} · AI 자동 생성
-          </p>
+          <PublicationNote at={report.generatedAt} source="CoinGecko · Alternative.me · 관련 뉴스" />
         </div>
 
         {/* 시장 개요 카드 */}
@@ -131,7 +94,7 @@ export default function DailyReportPage() {
             {report.marketOverview.topGainers.map((coin) => (
               <div key={coin.id} className="flex justify-between items-center py-2 border-b border-gray-700 last:border-0">
                 <span className="text-white font-medium">{coin.symbol}</span>
-                <span className="text-green-400 font-bold">+{coin.change24h?.toFixed(2)}%</span>
+                <span className="text-green-400 font-bold">{coin.change24h > 0 ? '+' : ''}{coin.change24h?.toFixed(2)}%</span>
               </div>
             ))}
           </div>
@@ -154,7 +117,7 @@ export default function DailyReportPage() {
 
         {/* 시장 전망 */}
         <div className="bg-gradient-to-br from-gray-800 to-gray-700 rounded-xl p-6 mb-6 border border-yellow-400/20">
-          <h2 className="text-lg font-bold text-yellow-400 mb-4">🔮 향후 시장 전망</h2>
+          <h2 className="text-lg font-bold text-yellow-400 mb-4">시장 해석과 한계</h2>
           <p className="text-gray-300 leading-relaxed whitespace-pre-wrap">{report.marketOutlook}</p>
         </div>
 
@@ -200,7 +163,7 @@ export default function DailyReportPage() {
                   className="block p-3 bg-gray-700 rounded-lg hover:bg-gray-600 transition-colors"
                 >
                   <p className="text-white font-medium text-sm mb-1">{news.title}</p>
-                  <p className="text-gray-400 text-xs">{news.source} · {news.pubDate ? new Date(news.pubDate).toLocaleDateString('ko-KR') : ''}</p>
+                  <p className="text-gray-400 text-xs">{news.source} · {news.pubDate ? new Date(news.pubDate).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'}) : ''}</p>
                 </a>
               ))}
             </div>
@@ -209,21 +172,9 @@ export default function DailyReportPage() {
 
         {/* 날짜 네비게이션 */}
         <div className="flex justify-between items-center mt-8 pt-6 border-t border-gray-700">
-          <Link
-            href={`/daily-report/${new Date(new Date(date).getTime() - 86400000).toISOString().split('T')[0]}`}
-            className="text-yellow-400 hover:underline text-sm"
-          >
-            ← 전일 리포트
-          </Link>
-          <Link href="/daily-report" className="text-gray-400 hover:text-white text-sm">
-            전체 목록
-          </Link>
-          <Link
-            href={`/daily-report/${new Date(new Date(date).getTime() + 86400000).toISOString().split('T')[0]}`}
-            className="text-yellow-400 hover:underline text-sm"
-          >
-            다음 리포트 →
-          </Link>
+          {rows[index+1] && <Link href={rows[index+1].href}>← 이전 리포트</Link>}
+          <Link href="/daily-report">전체 목록</Link>
+          {rows[index-1] && <Link href={rows[index-1].href}>다음 리포트 →</Link>}
         </div>
 
         {/* SEO 키워드 태그 */}
