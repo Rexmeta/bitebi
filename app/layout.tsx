@@ -3,7 +3,7 @@ import './globals.css'
 import type { Metadata, Viewport } from 'next'
 import { Inter } from 'next/font/google'
 import Link from 'next/link'
-import Script from 'next/script'
+import { AD_CLIENT } from '../lib/adsense'
 import AdSenseInitializer from './components/AdSenseInitializer'
 import { OrganizationJsonLd } from './components/JsonLd'
 import SiteFooter from './components/SiteFooter'
@@ -53,7 +53,7 @@ export const metadata: Metadata = {
     description: '비트코인 시세, 이더리움 가격, 암호화폐 뉴스, 고래 거래 추적을 실시간으로 제공하는 한국어 정보 플랫폼',
     creator: '@bitebi',
   },
-  other: { 'google-adsense-account': 'ca-pub-9956651639047657' },
+  other: { 'google-adsense-account': AD_CLIENT },
   manifest: '/manifest.webmanifest',
   icons: {
     icon: '/icon.png',
@@ -66,7 +66,6 @@ export default function RootLayout({
 }: {
   children: React.ReactNode
 }) {
-  const adsEnabled = process.env.NODE_ENV === 'production'
 
   return (
     <html lang="ko">
@@ -99,59 +98,10 @@ export default function RootLayout({
           </nav>
         </header>
 
-        {adsEnabled && (
-          <div className="w-full bg-[#13161a] border-b border-[#2d333b] py-1.5">
-            <div className="max-w-7xl mx-auto px-4 flex justify-center items-center">
-              <div className="w-full max-w-[970px]">
-                <p className="text-[10px] text-gray-600 text-center leading-none mb-0.5">광고</p>
-                <ins
-                  className="adsbygoogle"
-                  style={{ display: 'block', minHeight: '90px', textAlign: 'center' }}
-                  data-ad-client="ca-pub-9956651639047657"
-                  data-ad-slot="5844761425"
-                  data-ad-format="horizontal"
-                  data-full-width-responsive="true"
-                />
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ── 메인 콘텐츠 ── */}
-        {/* pb-[120px]: 모바일 네비 60px + 앵커 광고 ~60px 여백 */}
         <main className="max-w-7xl mx-auto px-4 py-6">
-          {children}
+          <AdSenseInitializer>{children}</AdSenseInitializer>
         </main>
         <SiteFooter />
-
-        {adsEnabled && (
-          <Script
-            id="adsense-init"
-            src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9956651639047657"
-            crossOrigin="anonymous"
-            strategy="afterInteractive"
-          />
-        )}
-
-        {adsEnabled && (
-          <>
-            <div
-              className="md:hidden fixed bottom-[56px] left-0 right-0 z-40"
-              style={{ background: 'rgba(19,22,26,0.97)' }}
-            >
-              <p className="text-[10px] text-gray-600 text-center leading-none pt-0.5">광고</p>
-              <ins
-                className="adsbygoogle"
-                style={{ display: 'block', minHeight: '50px', textAlign: 'center' }}
-                data-ad-client="ca-pub-9956651639047657"
-                data-ad-slot="9632784159"
-                data-ad-format="auto"
-                data-full-width-responsive="true"
-              />
-            </div>
-            <AdSenseInitializer />
-          </>
-        )}
 
         {/* ── 모바일 하단 네비게이션 ── */}
         <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-[#13161a] border-t border-[#2d333b] z-50">

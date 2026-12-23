@@ -264,7 +264,7 @@ const MoneyTrackerPage = ({ aiSummary }: { aiSummary?: React.ReactNode }) => {
 
       {/* ── 광고 ──────────────────────────────────────── */}
       <div className="max-w-[1400px] mx-auto px-4 md:px-6 pt-4">
-        <AdBanner slot="5844761425" format="horizontal" style={{ minHeight: '90px' }} />
+        <AdBanner ready={(!loading || !!lastFetchTime) && !error && !!(monetaryData || defiStats || stablecoinData)} />
       </div>
 
       {/* ── 탭 네비게이션 ─────────────────────────────── */}
@@ -321,12 +321,8 @@ const MoneyTrackerPage = ({ aiSummary }: { aiSummary?: React.ReactNode }) => {
         <AffiliateCta slot="chart" />
       </div>
 
-      {/* ── 하단 광고 & 관련링크 ──────────────────────── */}
+      {/* ── 관련링크 ──────────────────────── */}
       <div className="max-w-[1400px] mx-auto px-4 md:px-6 pb-8">
-        <AdBanner slot="9632784159" format="auto" style={{ minHeight: '100px' }} />
-        <div className="mt-6">
-          <AdBanner slot="5844761427" format="horizontal" style={{ minHeight: '90px' }} />
-        </div>
         {aiSummary}
         <div className="mt-6">
           <RelatedContent links={getRelatedLinks('/money-tracker')} />

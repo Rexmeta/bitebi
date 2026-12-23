@@ -2,7 +2,6 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import AdBanner, { AD_SLOTS } from '../../components/AdBanner'
 import { NewsArticleJsonLd } from '../../components/JsonLd'
 import RelatedContent, { getRelatedLinks } from '../../components/RelatedContent'
 import LoadingSpinner from '../../components/common/LoadingSpinner'
@@ -131,16 +130,6 @@ export default function NewsDetailPage() {
             {article.title}
           </h1>
 
-          {/* ── 제목 아래 첫 번째 in-article 광고 (가장 높은 viewability) ── */}
-          <div className="my-6">
-            <AdBanner
-              slot={AD_SLOTS.IN_ARTICLE}
-              format="auto"
-              style={{ minHeight: '280px' }}
-              label="광고"
-            />
-          </div>
-
           {/* 요약 본문 */}
           {article.contentSnippet && (
             <p className="text-gray-300 text-base leading-relaxed mb-6 border-l-2 border-yellow-400/30 pl-4">
@@ -153,16 +142,6 @@ export default function NewsDetailPage() {
             <span>{article.source}</span>
             <span>·</span>
             <span>{new Date(article.pubDate).toLocaleString('ko-KR')}</span>
-          </div>
-
-          {/* ── 요약 본문 아래 두 번째 in-article 광고 ── */}
-          <div className="my-6">
-            <AdBanner
-              slot={AD_SLOTS.IN_CONTENT}
-              format="auto"
-              style={{ minHeight: '250px' }}
-              label="광고"
-            />
           </div>
 
           {/* 원문 이동 버튼 */}
@@ -185,16 +164,6 @@ export default function NewsDetailPage() {
         </div>
       </article>
 
-      {/* ── 기사 카드 아래 광고 ── */}
-      <div className="my-6">
-        <AdBanner
-          slot={AD_SLOTS.FOOTER_BANNER}
-          format="horizontal"
-          style={{ minHeight: '90px' }}
-          label="광고"
-        />
-      </div>
-
       {/* 관련 기사 */}
       {relatedArticles.length > 0 && (
         <div className="mt-8">
@@ -216,16 +185,6 @@ export default function NewsDetailPage() {
           </div>
         </div>
       )}
-
-      {/* ── 관련 기사 아래 Multiplex 광고 ── */}
-      <div className="my-8">
-        <AdBanner
-          slot={AD_SLOTS.MULTIPLEX}
-          format="autorelaxed"
-          variant="multiplex"
-          label="추천 콘텐츠"
-        />
-      </div>
 
       <RelatedContent links={relatedLinks} />
     </div>

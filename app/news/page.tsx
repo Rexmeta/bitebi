@@ -4,7 +4,6 @@ import Link from 'next/link'
 import LoadingSpinner from '../components/common/LoadingSpinner'
 import ErrorMessage from '../components/common/ErrorMessage'
 import EmptyState from '../components/common/EmptyState'
-import AdBanner, { AD_SLOTS } from '../components/AdBanner'
 import RelatedContent, { getRelatedLinks } from '../components/RelatedContent'
 import type { UnifiedFeedItem } from '../types'
 
@@ -296,11 +295,6 @@ export default function NewsPage() {
         </div>
       </div>
 
-      {/* ATF 광고 */}
-      <div className="mb-5">
-        <AdBanner slot={AD_SLOTS.IN_CONTENT} format="auto" style={{ minHeight: '250px' }} label="광고" />
-      </div>
-
       {/* ── 고정 카드 (오늘 AI 리포트 + 브리핑) ── */}
       {pinnedItems.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
@@ -394,30 +388,11 @@ export default function NewsPage() {
               <div key={item.id}>
                 <AiContentCard item={item} />
 
-                {/* 4개마다 광고 삽입 (자체 콘텐츠 위치 전후로 자연스럽게) */}
-                {(index + 1) % 4 === 0 && (
-                  <div className="my-4">
-                    <AdBanner
-                      slot={index < 8 ? AD_SLOTS.IN_ARTICLE : AD_SLOTS.IN_CONTENT}
-                      format="auto"
-                      style={{ minHeight: '250px' }}
-                      label="광고"
-                    />
-                  </div>
-                )}
               </div>
             ))}
           </div>
         </>
       )}
-
-      {/* 하단 광고 */}
-      <div className="my-6">
-        <AdBanner slot={AD_SLOTS.FOOTER_BANNER} format="horizontal" style={{ minHeight: '90px' }} label="광고" />
-      </div>
-      <div className="my-6">
-        <AdBanner slot={AD_SLOTS.MULTIPLEX} format="autorelaxed" variant="multiplex" label="추천 콘텐츠" />
-      </div>
 
       <RelatedContent links={getRelatedLinks('/news')} />
     </div>

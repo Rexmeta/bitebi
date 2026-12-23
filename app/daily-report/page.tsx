@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import AdBanner, { AD_SLOTS } from '@/app/components/AdBanner'
 
 function getLast30Days(): string[] {
   const dates: string[] = []
@@ -21,9 +20,6 @@ export default function DailyReportListPage() {
   return (
     <div className="min-h-screen bg-gray-900 text-white">
       <div className="max-w-4xl mx-auto px-4 py-8">
-
-        {/* ATF 광고 */}
-        <AdBanner slot={AD_SLOTS.LEADERBOARD_TOP} format="horizontal" style={{ minHeight: '90px' }} className="mb-6" />
 
         <div className="mb-8">
           <h1 className="text-2xl md:text-3xl font-bold text-yellow-400 mb-2">
@@ -71,9 +67,6 @@ export default function DailyReportListPage() {
             </Link>
           ))}
         </div>
-
-        {/* 중간 광고 */}
-        <AdBanner slot={AD_SLOTS.FOOTER_BANNER} format="auto" style={{ minHeight: '250px' }} className="mb-6" />
 
         {/* 관련 페이지 링크 */}
         <div className="bg-gray-800 rounded-xl p-6">

@@ -2,7 +2,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import AdBanner, { AD_SLOTS } from '../../components/AdBanner'
+import AdBanner from '../../components/AdBanner'
 import AffiliateCta from '../../components/AffiliateCta'
 import RelatedContent, { getRelatedLinks } from '../../components/RelatedContent'
 import type { Article } from '../../types'
@@ -160,16 +160,6 @@ export default function CoinDetailClient({
         </div>
       </div>
 
-      {/* ── 코인 상세 최상단 광고 (ATF 바로 아래, 고가치 위치) ── */}
-      <div className="mb-6">
-        <AdBanner
-          slot={AD_SLOTS.COIN_DETAIL_TOP}
-          format="auto"
-          style={{ minHeight: '280px' }}
-          label="광고"
-        />
-      </div>
-
       {/* ── 3컬럼 정보 그리드 ── */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
         {/* 가격 정보 */}
@@ -277,16 +267,6 @@ export default function CoinDetailClient({
 
       <AffiliateCta slot="exchange" />
 
-      {/* ── 정보 그리드 아래 in-content 광고 ── */}
-      <div className="my-6">
-        <AdBanner
-          slot={AD_SLOTS.IN_CONTENT}
-          format="horizontal"
-          style={{ minHeight: '90px' }}
-          label="광고"
-        />
-      </div>
-
       {/* 실시간 차트 */}
       <div className="bg-[#161b22] rounded-lg p-4 border border-[#2d333b] mb-8">
         <h2 className="text-lg font-semibold text-yellow-300 mb-3">{krName} 실시간 차트</h2>
@@ -303,12 +283,7 @@ export default function CoinDetailClient({
 
       {/* ── 차트 아래 광고 ── */}
       <div className="my-6">
-        <AdBanner
-          slot={AD_SLOTS.IN_ARTICLE}
-          format="auto"
-          style={{ minHeight: '280px' }}
-          label="광고"
-        />
+        <AdBanner ready={md.current_price.usd > 0} />
       </div>
 
       {/* 코인 소개 */}
@@ -320,26 +295,6 @@ export default function CoinDetailClient({
           </p>
         </div>
       )}
-
-      {/* ── 소개 아래 광고 ── */}
-      <div className="my-6">
-        <AdBanner
-          slot={AD_SLOTS.FOOTER_BANNER}
-          format="horizontal"
-          style={{ minHeight: '90px' }}
-          label="광고"
-        />
-      </div>
-
-      {/* Multiplex */}
-      <div className="my-6">
-        <AdBanner
-          slot={AD_SLOTS.MULTIPLEX}
-          format="autorelaxed"
-          variant="multiplex"
-          label="추천 콘텐츠"
-        />
-      </div>
 
       <RelatedContent links={getRelatedLinks(`/coin/${coinId}`, [
         { href: '/news', title: '관련 뉴스', description: '최신 암호화폐 뉴스 모아보기', icon: '📰' },

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
-import AdBanner, { AD_SLOTS } from '@/app/components/AdBanner'
+import AdBanner from '@/app/components/AdBanner'
 import { FaqJsonLd } from '@/app/components/JsonLd'
 import type { DailyReport } from '@/app/types/content'
 
@@ -66,9 +66,6 @@ export default function DailyReportPage() {
     <div className="min-h-screen bg-gray-900 text-white">
       <div className="max-w-4xl mx-auto px-4 py-8">
 
-        {/* ATF 광고 */}
-        <AdBanner slot={AD_SLOTS.LEADERBOARD_TOP} format="horizontal" style={{ minHeight: '90px' }} className="mb-6" />
-
         {/* 헤더 */}
         <div className="mb-8">
           <div className="flex items-center gap-2 text-sm text-gray-400 mb-3">
@@ -119,7 +116,7 @@ export default function DailyReportPage() {
         </div>
 
         {/* 인아티클 광고 */}
-        <AdBanner slot={AD_SLOTS.IN_ARTICLE} format="auto" style={{ minHeight: '250px' }} className="mb-6" />
+        <AdBanner ready={report.date === date && report.btcAnalysis.trim().length + report.ethAnalysis.trim().length >= 250} />
 
         {/* BTC 분석 */}
         <div className="bg-gray-800 rounded-xl p-6 mb-6">
@@ -154,9 +151,6 @@ export default function DailyReportPage() {
           <h2 className="text-lg font-bold text-blue-400 mb-4">⟠ 이더리움 분석</h2>
           <p className="text-gray-300 leading-relaxed whitespace-pre-wrap">{report.ethAnalysis}</p>
         </div>
-
-        {/* 인아티클 광고 2 */}
-        <AdBanner slot={AD_SLOTS.IN_ARTICLE} format="auto" style={{ minHeight: '250px' }} className="mb-6" />
 
         {/* 시장 전망 */}
         <div className="bg-gradient-to-br from-gray-800 to-gray-700 rounded-xl p-6 mb-6 border border-yellow-400/20">
@@ -212,9 +206,6 @@ export default function DailyReportPage() {
             </div>
           </div>
         )}
-
-        {/* Multiplex 광고 */}
-        <AdBanner slot={AD_SLOTS.MULTIPLEX} format="autorelaxed" style={{ minHeight: '300px' }} className="mb-6" />
 
         {/* 날짜 네비게이션 */}
         <div className="flex justify-between items-center mt-8 pt-6 border-t border-gray-700">

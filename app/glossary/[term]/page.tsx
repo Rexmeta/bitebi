@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
-import AdBanner, { AD_SLOTS } from '@/app/components/AdBanner'
+import AdBanner from '@/app/components/AdBanner'
 import type { GlossaryTerm } from '@/app/types/content'
 
 const CATEGORY_LABEL: Record<string, string> = {
@@ -93,9 +93,6 @@ export default function GlossaryTermPage() {
     <div className="min-h-screen bg-gray-900 text-white">
       <div className="max-w-3xl mx-auto px-4 py-8">
 
-        {/* ATF 광고 */}
-        <AdBanner slot={AD_SLOTS.LEADERBOARD_TOP} format="horizontal" style={{ minHeight: '90px' }} className="mb-6" />
-
         {/* 브레드크럼 */}
         <div className="flex items-center gap-2 text-sm text-gray-400 mb-4">
           <Link href="/" className="hover:text-yellow-400">홈</Link>
@@ -138,7 +135,7 @@ export default function GlossaryTermPage() {
         </div>
 
         {/* 인아티클 광고 */}
-        <AdBanner slot={AD_SLOTS.IN_ARTICLE} format="auto" style={{ minHeight: '250px' }} className="mb-6" />
+        <AdBanner ready={data.fullExplanation.trim().length + data.howItWorks.trim().length >= 180} />
 
         {/* 작동 원리 */}
         <div className="bg-gray-800 rounded-xl p-6 mb-6">
@@ -162,9 +159,6 @@ export default function GlossaryTermPage() {
             </ul>
           </div>
         )}
-
-        {/* Multiplex 광고 */}
-        <AdBanner slot={AD_SLOTS.MULTIPLEX} format="autorelaxed" style={{ minHeight: '300px' }} className="mb-6" />
 
         {/* SEO 키워드 */}
         <div className="flex flex-wrap gap-2 mt-4 mb-6">

@@ -204,7 +204,7 @@ export default function StablecoinDetailPage() {
         </div>
       </div>
 
-      <AdBanner slot="3574861290" format="auto" style={{ minHeight: '100px' }} />
+      <AdBanner ready={!!info && coin.circulation > 0} />
 
       {info && (
         <div className="bg-[#161b22] rounded-xl p-6 border border-[#30363d]">
@@ -276,8 +276,6 @@ export default function StablecoinDetailPage() {
         )}
       </div>
 
-      <AdBanner slot="5844761427" format="auto" style={{ minHeight: '100px' }} />
-
       <div className="bg-[#161b22] rounded-xl p-6 border border-[#30363d]">
         <h2 className="text-lg font-bold text-white mb-3">24시간 변동 상세</h2>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
@@ -319,8 +317,6 @@ export default function StablecoinDetailPage() {
           </div>
         </div>
       )}
-
-      <AdBanner slot="3574861290" format="auto" style={{ minHeight: '100px' }} />
 
       <div className="flex flex-wrap gap-3">
         <Link href="/stablecoins" className="px-4 py-2 bg-[#21262d] text-gray-300 rounded-lg text-sm hover:bg-[#30363d] transition-colors">

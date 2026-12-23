@@ -1,46 +1,13 @@
 'use client'
 
-import { useEffect } from 'react'
+import { createContext, useMemo, type ReactNode } from 'react'
+import { usePathname } from 'next/navigation'
 
-/**
- * Initialize only visible AdSense slots with a real layout width.
- * Hidden responsive slots otherwise make AdSense throw and can break preview.
- */
-export default function AdSenseInitializer() {
-  useEffect(() => {
-    let observer: ResizeObserver | undefined
-    let retryTimer: ReturnType<typeof setTimeout> | undefined
+// Reset only on navigation, never on a filter change or market data refresh.
+export const AdView = createContext<{ path: string; requested: Set<string> } | null>(null)
 
-    const initialize = () => {
-      const ads = Array.from(document.querySelectorAll<HTMLElement>('.adsbygoogle'))
-      const pending = ads.filter((ad) => {
-        if (ad.dataset.btbInitialized === 'true') return false
-        const rect = ad.getBoundingClientRect()
-        return rect.width > 0 && rect.height >= 0
-      })
-
-      if (pending.length) {
-        const queue = (window as Window & { adsbygoogle?: unknown[] }).adsbygoogle ||= []
-        pending.forEach((ad) => {
-          ad.dataset.btbInitialized = 'true'
-          queue.push({})
-        })
-      }
-
-      if (ads.some((ad) => ad.dataset.btbInitialized !== 'true')) {
-        retryTimer = setTimeout(initialize, 250)
-      }
-    }
-
-    initialize()
-    observer = new ResizeObserver(initialize)
-    document.querySelectorAll<HTMLElement>('.adsbygoogle').forEach((ad) => observer?.observe(ad))
-
-    return () => {
-      observer?.disconnect()
-      if (retryTimer) clearTimeout(retryTimer)
-    }
-  }, [])
-
-  return null
+export default function AdSenseInitializer({ children }: { children: ReactNode }) {
+  const path = usePathname()
+  const view = useMemo(() => ({ path, requested: new Set<string>() }), [path])
+  return <AdView.Provider value={view}>{children}</AdView.Provider>
 }

@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
-import AdBanner, { AD_SLOTS } from '@/app/components/AdBanner'
 import type { FlashBrief } from '@/app/types/content'
 
 function formatPrice(n: number): string {
@@ -66,9 +65,6 @@ export default function FlashBriefPage() {
     <div className="min-h-screen bg-gray-900 text-white">
       <div className="max-w-2xl mx-auto px-4 py-8">
 
-        {/* ATF 광고 */}
-        <AdBanner slot={AD_SLOTS.LEADERBOARD_TOP} format="horizontal" style={{ minHeight: '90px' }} className="mb-6" />
-
         {/* 헤더 */}
         <div className="text-center mb-8">
           <div className="text-6xl mb-3">{brief.emoji}</div>
@@ -110,9 +106,6 @@ export default function FlashBriefPage() {
           </ul>
         </div>
 
-        {/* 인아티클 광고 */}
-        <AdBanner slot={AD_SLOTS.IN_ARTICLE} format="auto" style={{ minHeight: '250px' }} className="mb-6" />
-
         {/* 시가총액 */}
         <div className="bg-gray-800 rounded-xl p-4 mb-6 text-center">
           <p className="text-gray-400 text-sm mb-1">전체 암호화폐 시가총액</p>
@@ -134,9 +127,6 @@ export default function FlashBriefPage() {
             최신 뉴스
           </Link>
         </div>
-
-        {/* Multiplex */}
-        <AdBanner slot={AD_SLOTS.MULTIPLEX} format="autorelaxed" style={{ minHeight: '300px' }} />
 
       </div>
     </div>

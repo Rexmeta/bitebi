@@ -2,7 +2,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { Fragment, useEffect, useState, useMemo } from 'react'
-import AdBanner, { AD_SLOTS } from './components/AdBanner'
+import AdBanner from './components/AdBanner'
 import { HomeJsonLd } from './components/JsonLd'
 import LoadingSpinner from './components/common/LoadingSpinner'
 import ErrorMessage from './components/common/ErrorMessage'
@@ -208,12 +208,7 @@ export default function HomePage() {
 
         {/* ── 마켓 요약 아래 in-content 광고 (첫 번째 콘텐츠 광고) ── */}
         <div className="mb-6">
-          <AdBanner
-            slot={AD_SLOTS.IN_CONTENT}
-            format="auto"
-            style={{ minHeight: '280px' }}
-            label="광고"
-          />
+          <AdBanner ready={!isLoading.coins && !isLoading.articles && !error.coins && !error.articles && coins.length >= 10 && feedList.length > 0} />
         </div>
 
         <div className="flex flex-col lg:flex-row gap-6">
@@ -247,17 +242,6 @@ export default function HomePage() {
                 {feedList.map((item, index) => (
                   <div key={item.id}>
                     <HomeFeedCard item={item} />
-                    {/* 4번째 항목마다 광고 삽입 */}
-                    {(index + 1) % 4 === 0 && (
-                      <div className="my-3">
-                        <AdBanner
-                          slot={index < 8 ? AD_SLOTS.IN_ARTICLE : AD_SLOTS.IN_CONTENT}
-                          format="auto"
-                          style={{ minHeight: '250px' }}
-                          label="광고"
-                        />
-                      </div>
-                    )}
                   </div>
                 ))}
               </div>
@@ -272,21 +256,11 @@ export default function HomePage() {
             )}
           </div>
 
-          {/* ── 오른쪽: 차트 or 코인 테이블 + 스티키 사이드바 광고 ── */}
+          {/* ── 오른쪽: 차트 or 코인 테이블 ── */}
           <div className="lg:w-1/2">
             {selectedSymbol ? (
               <div className="bg-[#161b22] p-4 rounded border border-[#2d333b]">
                 <h3 className="text-yellow-300 font-semibold mb-2">고급 차트</h3>
-
-                {/* 차트 위 in-content 광고 */}
-                <div className="mb-4">
-                  <AdBanner
-                    slot={AD_SLOTS.IN_CONTENT}
-                    format="horizontal"
-                    style={{ minHeight: '90px' }}
-                    label="광고"
-                  />
-                </div>
 
                 <iframe
                   src={`https://s.tradingview.com/widgetembed/?frameElementId=tvchart&symbol=BINANCE:${selectedSymbol}&interval=1D&theme=dark&style=1&timezone=Asia%2FSeoul&withdateranges=1&hide_side_toolbar=0&allow_symbol_change=1&saveimage=1&toolbarbg=f1f3f6`}
@@ -300,29 +274,9 @@ export default function HomePage() {
               </div>
             ) : (
               <div>
-                {/* 데스크탑 전용 스티키 사이드바 광고 (300×600 Half Page) */}
-                <div className="hidden lg:block mb-4">
-                  <AdBanner
-                    slot={AD_SLOTS.SIDEBAR_HALF_PAGE}
-                    format="vertical"
-                    variant="sticky"
-                    style={{ minHeight: '600px', maxWidth: '300px', margin: '0 auto' }}
-                    label="광고"
-                  />
-                </div>
 
                 <div className="bg-[#161b22] p-4 rounded border border-[#2d333b]">
                   <h2 className="text-yellow-300 font-semibold mb-3">암호화폐 시가총액 TOP 100</h2>
-
-                  {/* 테이블 위 모바일 광고 */}
-                  <div className="mb-4 lg:hidden">
-                    <AdBanner
-                      slot={AD_SLOTS.IN_CONTENT}
-                      format="horizontal"
-                      style={{ minHeight: '90px' }}
-                      label="광고"
-                    />
-                  </div>
 
                   <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-2 mb-2">
                     <input
@@ -385,19 +339,6 @@ export default function HomePage() {
                                   </td>
                                   <td className="px-2 py-1 text-right hidden sm:table-cell">${coin.market_cap.toLocaleString()}</td>
                                 </tr>
-                                {/* 10번째 코인마다 테이블 내 광고 삽입 */}
-                                {(idx + 1) % 10 === 0 && idx < sortedCoins.length - 1 && (
-                                  <tr key={`ad-${idx}`}>
-                                    <td colSpan={5} className="py-2 px-0">
-                                      <AdBanner
-                                        slot={AD_SLOTS.IN_ARTICLE}
-                                        format="horizontal"
-                                        style={{ minHeight: '90px' }}
-                                        label="광고"
-                                      />
-                                    </td>
-                                  </tr>
-                                )}
                               </Fragment>
                             ))
                           )}
@@ -406,31 +347,12 @@ export default function HomePage() {
                     </div>
                   )}
 
-                  {/* 테이블 하단 광고 */}
-                  <div className="mt-4">
-                    <AdBanner
-                      slot={AD_SLOTS.FOOTER_BANNER}
-                      format="horizontal"
-                      style={{ minHeight: '90px' }}
-                      label="광고"
-                    />
-                  </div>
                 </div>
               </div>
             )}
           </div>
         </div>
 
-        {/* ── 홈페이지 하단 Multiplex 광고 ── */}
-        <div className="mt-8">
-          <AdBanner
-            slot={AD_SLOTS.MULTIPLEX}
-            format="autorelaxed"
-            variant="multiplex"
-            style={{ display: 'block' }}
-            label="추천 콘텐츠"
-          />
-        </div>
       </div>
     </>
   )
