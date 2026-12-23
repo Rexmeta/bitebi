@@ -1,3 +1,5 @@
+import type {ChainDelta} from '@/lib/chainLens'
+import {analyzeFlow} from '@/lib/flowLens'
 import { useState, useEffect, useCallback, useRef } from 'react'
 
 export interface MarketIndexData {
@@ -69,6 +71,9 @@ export interface StablecoinItem {
 }
 
 export interface StablecoinData {
+  stale?:boolean
+  chainMoves?:{day:ChainDelta[];week:ChainDelta[]}
+  totalSupplyHistory?:{date:string;value:number}[]
   stablecoins: StablecoinItem[]
   totalSupply: number
   source: string
@@ -76,6 +81,7 @@ export interface StablecoinData {
 }
 
 export interface DefiStatsData {
+  stale?:boolean
   stablecoins: { name: string; symbol: string; marketCap: number; change7d: number; change30d: number }[]
   totalStablecoinSupply: number
   chainDistribution: { chain: string; totalCirculating: number }[]
@@ -127,7 +133,9 @@ async function fetchJsonWithTimeout(url: string, timeoutMs = CLIENT_FETCH_TIMEOU
     if (!ct.includes('application/json')) {
       throw new Error(`non-JSON response (${r.status} ${ct || 'no content-type'})`)
     }
-    return await r.json()
+    const body=await r.json()
+    if(!r.ok || body?.error || body?.success===false) throw new Error(`자료 요청 실패 (${r.status})`)
+    return body
   } finally {
     clearTimeout(timer)
   }
@@ -140,104 +148,23 @@ function generateSignals(
   fearGreedData: FearGreedItem[] | null
 ): Signal[] {
   const signals: Signal[] = []
-
-  // ── 1. 공포/탐욕 지수 ──────────────────────────────────────────
-  if (fearGreedData && fearGreedData.length > 0) {
-    const latest = parseInt(fearGreedData[0].value)
-    if (latest < 20) {
-      signals.push({ type: 'positive', title: '극도의 공포 — 매수 기회', description: `공포/탐욕 지수 ${latest}. 역사적으로 과매도 구간이며 장기 매수 기회로 평가됩니다.`, value: `F&G: ${latest}` })
-    } else if (latest < 40) {
-      signals.push({ type: 'warning', title: '공포 구간', description: `공포/탐욕 지수 ${latest}. 시장 심리가 위축돼 있으나 회복 가능성을 모니터링하세요.`, value: `F&G: ${latest}` })
-    } else if (latest > 80) {
-      signals.push({ type: 'danger', title: '극도의 탐욕 — 과열 경고', description: `공포/탐욕 지수 ${latest}. 과열 상태로 단기 조정 리스크가 높습니다.`, value: `F&G: ${latest}` })
-    } else if (latest > 65) {
-      signals.push({ type: 'warning', title: '탐욕 구간', description: `공포/탐욕 지수 ${latest}. 탐욕 상태가 지속되면 추가 조정에 주의하세요.`, value: `F&G: ${latest}` })
+  const flow=analyzeFlow(stablecoinData,defiStats,7)
+  if(flow.headline!=='종합 판단 보류') {
+    for(const row of flow.rows) {
+      if(row.change===null) continue
+      signals.push({type:row.change>0?'positive':row.change<0?'danger':'warning', title:`${row.label} · 7일`,value:`${row.change.toFixed(2)}%`,
+        description:`${flow.asOf} UTC 기준. ${row.key==='tvl'?'예치자산 가격 변동 포함, 순입금과 다릅니다.':row.key==='supply'?'발행·상환에 따른 시장 전체 공급 변화입니다.':'달러 기준 가격 변화이며 매수 자금 총액이 아닙니다.'}`})
     }
   }
-
-  // ── 2. 스테이블코인 유동성 신호 ──────────────────────────────
-  if (defiStats) {
-    const topStable = defiStats.stablecoins?.[0]
-    if (topStable) {
-      if (topStable.change7d > 5) {
-        signals.push({ type: 'positive', title: '스테이블 유동성 급증', description: `${topStable.name} 7일 공급량 +${topStable.change7d.toFixed(1)}%. 신규 자본이 대거 유입되고 있습니다.`, value: `+${topStable.change7d.toFixed(1)}%` })
-      } else if (topStable.change7d > 2) {
-        signals.push({ type: 'positive', title: '유동성 점진적 증가', description: `${topStable.name} 7일 +${topStable.change7d.toFixed(1)}%. 완만한 유동성 공급 확대.`, value: `+${topStable.change7d.toFixed(1)}%` })
-      } else if (topStable.change7d < -3) {
-        signals.push({ type: 'danger', title: '스테이블 유동성 감소', description: `${topStable.name} 7일 ${topStable.change7d.toFixed(1)}%. 유동성 이탈 가능성에 주의하세요.`, value: `${topStable.change7d.toFixed(1)}%` })
-      }
-    }
+  const sentiment=Number(fearGreedData?.[0]?.value)
+  if(Number.isFinite(sentiment) && (sentiment<25 || sentiment>75)) signals.push({type:'warning',title:sentiment<25?'극도의 공포':'극도의 탐욕',description:'심리 지수는 실제 거래 흐름이나 반전 시점을 알려주지 않습니다.',value:`${sentiment}/100`})
+  const m2=monetaryData?.globalM2History
+  if(m2 && m2.length>=2 && m2.at(-2)!.value>0 && m2.at(-1)!.value>0){
+    const diff=100*(m2.at(-1)!.value/m2.at(-2)!.value-1)
+    signals.push({type:diff>0?'positive':diff<0?'danger':'warning',title:'글로벌 M2 · 직전 관측 대비',description:`${m2.at(-1)!.date} 기준${monetaryData?.globalM2Estimated?' · 추정치 포함':''}. 통화량 변화는 코인 시장으로의 직접 유입이 아닙니다.`,value:`${diff.toFixed(2)}%`})
   }
+  return signals
 
-  // ── 3. 글로벌 M2 유동성 신호 ─────────────────────────────────
-  if (monetaryData?.globalM2History && monetaryData.globalM2History.length >= 2) {
-    const latest = monetaryData.globalM2History[monetaryData.globalM2History.length - 1]?.value || 0
-    const prev   = monetaryData.globalM2History[monetaryData.globalM2History.length - 2]?.value || 0
-    if (prev > 0) {
-      const m2Change = ((latest - prev) / prev) * 100
-      if (m2Change > 1) {
-        signals.push({ type: 'positive', title: '글로벌 M2 급속 확장', description: `주요국 M2 전월 대비 +${m2Change.toFixed(2)}%. 강력한 유동성 공급 환경이 형성됩니다.`, value: `+${m2Change.toFixed(2)}%` })
-      } else if (m2Change > 0.3) {
-        signals.push({ type: 'positive', title: '글로벌 유동성 확장', description: `주요국 M2 전월 대비 +${m2Change.toFixed(2)}%. 온건한 유동성 확장 추세.`, value: `+${m2Change.toFixed(2)}%` })
-      } else if (m2Change < -0.5) {
-        signals.push({ type: 'danger', title: '글로벌 M2 축소 경고', description: `주요국 M2 전월 대비 ${m2Change.toFixed(2)}%. 유동성 긴축 환경으로 전환될 수 있습니다.`, value: `${m2Change.toFixed(2)}%` })
-      }
-    }
-  }
-
-  // ── 4. 연준 금리 정책 신호 ────────────────────────────────────
-  if (monetaryData?.fedFundsRate !== null && monetaryData?.fedFundsRate !== undefined) {
-    const rate = monetaryData.fedFundsRate
-    if (rate >= 5.25) {
-      signals.push({ type: 'danger', title: '연준 고금리 — 긴축 최고조', description: `기준금리 ${rate}%. 위험자산에 강한 역풍이 작용하는 환경입니다.`, value: `${rate}%` })
-    } else if (rate >= 4) {
-      signals.push({ type: 'warning', title: '연준 고금리 — 긴축 지속', description: `기준금리 ${rate}%. 유동성 제한 환경이 지속되고 있습니다.`, value: `${rate}%` })
-    } else if (rate < 2) {
-      signals.push({ type: 'positive', title: '연준 저금리 — 유동성 확장', description: `기준금리 ${rate}%. 저금리 환경에서 위험자산 선호가 높아집니다.`, value: `${rate}%` })
-    }
-  }
-
-  // ── 5. DeFi TVL 신호 ──────────────────────────────────────────
-  if (defiStats?.tvlHistory && defiStats.tvlHistory.length >= 7) {
-    const recent  = defiStats.tvlHistory[defiStats.tvlHistory.length - 1]?.tvl || 0
-    const weekAgo = defiStats.tvlHistory[defiStats.tvlHistory.length - 7]?.tvl || 0
-    if (weekAgo > 0) {
-      const tvlChange = ((recent - weekAgo) / weekAgo) * 100
-      if (tvlChange > 10) {
-        signals.push({ type: 'positive', title: 'DeFi TVL 급증', description: `7일 DeFi TVL +${tvlChange.toFixed(1)}%. DeFi 생태계로 자금이 급속히 유입됩니다.`, value: `+${tvlChange.toFixed(1)}%` })
-      } else if (tvlChange > 3) {
-        signals.push({ type: 'positive', title: 'DeFi TVL 증가', description: `7일 DeFi TVL +${tvlChange.toFixed(1)}%. 온체인 유동성이 꾸준히 증가하고 있습니다.`, value: `+${tvlChange.toFixed(1)}%` })
-      } else if (tvlChange < -10) {
-        signals.push({ type: 'danger', title: 'DeFi TVL 급락 경고', description: `7일 DeFi TVL ${tvlChange.toFixed(1)}%. 대규모 자금 이탈이 감지됩니다.`, value: `${tvlChange.toFixed(1)}%` })
-      } else if (tvlChange < -3) {
-        signals.push({ type: 'warning', title: 'DeFi TVL 감소', description: `7일 DeFi TVL ${tvlChange.toFixed(1)}%. 온체인 유동성이 소폭 감소하고 있습니다.`, value: `${tvlChange.toFixed(1)}%` })
-      }
-    }
-  }
-
-  // ── 6. 스테이블코인 시총 임계점 신호 ─────────────────────────
-  const totalStable = stablecoinData?.totalSupply || defiStats?.totalStablecoinSupply || 0
-  if (totalStable > 0) {
-    if (totalStable >= 5e11) {
-      signals.push({ type: 'positive', title: '스테이블 시총 $500B 돌파', description: '스테이블코인 총 시가총액이 $500B를 초과. 시스템적 중요성이 확보된 역사적 수준입니다.', value: `$${(totalStable/1e9).toFixed(0)}B` })
-    } else if (totalStable >= 4e11) {
-      signals.push({ type: 'warning', title: '$500B 임박 — 모니터링 필요', description: `스테이블 총량 $${(totalStable/1e9).toFixed(0)}B. $500B 임계점 90% 달성.`, value: `$${(totalStable/1e9).toFixed(0)}B` })
-    }
-  }
-
-  // ── 7. 종합 복합 신호 ─────────────────────────────────────────
-  const positiveCount = signals.filter(s => s.type === 'positive').length
-  const dangerCount   = signals.filter(s => s.type === 'danger').length
-
-  if (positiveCount >= 3 && dangerCount === 0) {
-    signals.push({ type: 'positive', title: '복합 강세 환경 감지', description: `${positiveCount}개의 긍정 신호가 동시 발생. 글로벌 유동성·심리·온체인 지표가 모두 강세를 지지합니다.`, value: `강세 ${positiveCount}개` })
-  } else if (dangerCount >= 3) {
-    signals.push({ type: 'danger', title: '복합 위험 신호 경보', description: `${dangerCount}개의 위험 신호가 동시 발생. 리스크 관리와 포지션 축소를 검토하세요.`, value: `경보 ${dangerCount}개` })
-  }
-
-  return signals.length > 0 ? signals : [
-    { type: 'warning', title: '안정적 시장 환경', description: '현재 특별한 이상 신호가 감지되지 않았습니다. 데이터를 지속 모니터링 중입니다.' }
-  ]
 }
 
 export function useMoneyTrackerData(): MoneyTrackerState {
@@ -262,7 +189,9 @@ export function useMoneyTrackerData(): MoneyTrackerState {
   // the previous value while a new fetch is in flight or has just failed.
   const monetaryRef = useRef<MonetaryData | null>(null)
 
+  const generation=useRef(0)
   const fetchData = useCallback(async (opts?: { force?: boolean }) => {
+    const current=++generation.current
     setLoading(true)
     setError(null)
     setMonetaryStatus('loading')
@@ -278,22 +207,32 @@ export function useMoneyTrackerData(): MoneyTrackerState {
     const tracked = <T,>(key: MoneyTrackerSource, request: Promise<T>) =>
       request.then(
         (value) => {
-          setSourceStatus((prev) => ({ ...prev, [key]: 'ok' }))
+          if(current===generation.current) setSourceStatus((prev) => ({ ...prev, [key]: 'ok' }))
           return value
         },
         (reason) => {
-          setSourceStatus((prev) => ({ ...prev, [key]: 'error' }))
+          if(current===generation.current) setSourceStatus((prev) => ({ ...prev, [key]: 'error' }))
           throw reason
         }
       )
 
     try {
-      const [stableRes, monetaryRes, defiRes, fearRes] = await Promise.allSettled([
+      // Do not block the main chart on slower macro sources or mix refresh cycles.
+      const market=Promise.allSettled([
         tracked('stablecoins', fetchJsonWithTimeout('/api/stablecoins')),
-        tracked('monetary', fetchJsonWithTimeout(monetaryUrl, MONETARY_FETCH_TIMEOUT)),
         tracked('defi', fetchJsonWithTimeout('/api/defi-stats')),
+      ]).then(([stable,defi])=>{
+        if(current===generation.current){
+          setStablecoinData(stable.status==='fulfilled'?stable.value:null)
+          setDefiStats(defi.status==='fulfilled' && defi.value?.success?{...defi.value.data,stale:defi.value.stale}:null)
+        }
+        return [stable,defi] as const
+      })
+      const [[stableRes,defiRes],[monetaryRes,fearRes]]=await Promise.all([market,Promise.allSettled([
+        tracked('monetary', fetchJsonWithTimeout(monetaryUrl, MONETARY_FETCH_TIMEOUT)),
         tracked('fearGreed', fetchJsonWithTimeout('/api/fear-greed')),
-      ])
+      ])])
+      if(current!==generation.current) return
 
       let newStable: StablecoinData | null = null
       let newMonetary: MonetaryData | null = null
@@ -302,7 +241,6 @@ export function useMoneyTrackerData(): MoneyTrackerState {
 
       if (stableRes.status === 'fulfilled' && stableRes.value && !stableRes.value.error) {
         newStable = stableRes.value
-        setStablecoinData(newStable)
       }
 
       if (monetaryRes.status === 'fulfilled' && monetaryRes.value?.success && monetaryRes.value?.data) {
@@ -328,14 +266,13 @@ export function useMoneyTrackerData(): MoneyTrackerState {
       }
 
       if (defiRes.status === 'fulfilled' && defiRes.value?.success) {
-        newDefi = defiRes.value.data
-        setDefiStats(newDefi)
+        newDefi = {...defiRes.value.data,stale:defiRes.value.stale}
       }
 
       if (fearRes.status === 'fulfilled' && fearRes.value?.success) {
         newFear = fearRes.value.data
         setFearGreedData(newFear)
-      }
+      } else setFearGreedData(null)
 
       const failures = [stableRes, monetaryRes, defiRes, fearRes].filter(r => r.status === 'rejected').length
       if (failures > 0) {
@@ -355,7 +292,7 @@ export function useMoneyTrackerData(): MoneyTrackerState {
       setMonetaryStatus('error')
       setMonetaryError(e instanceof Error ? e.message : '알 수 없는 오류')
     } finally {
-      setLoading(false)
+      if(current===generation.current) setLoading(false)
     }
   }, [])
 
@@ -363,6 +300,7 @@ export function useMoneyTrackerData(): MoneyTrackerState {
     fetchData()
     intervalRef.current = setInterval(() => fetchData(), AUTO_REFRESH_INTERVAL)
     return () => {
+      generation.current++
       if (intervalRef.current) clearInterval(intervalRef.current)
     }
   }, [fetchData])

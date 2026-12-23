@@ -17,10 +17,10 @@ interface InsightsTabProps {
 // CryptoQuant 스타일 상태 배지
 function StatusBadge({ type }: { type: 'positive' | 'warning' | 'danger' | 'neutral' }) {
   const cfg = {
-    positive: { label: 'Bullish',  cls: 'bg-emerald-400/10 text-emerald-400 border-emerald-400/30' },
-    warning:  { label: 'Neutral',  cls: 'bg-yellow-400/10 text-yellow-400 border-yellow-400/30' },
-    danger:   { label: 'Bearish',  cls: 'bg-red-400/10 text-red-400 border-red-400/30' },
-    neutral:  { label: 'Neutral',  cls: 'bg-gray-400/10 text-gray-400 border-gray-400/30' },
+    positive: { label: '증가',  cls: 'bg-emerald-400/10 text-emerald-400 border-emerald-400/30' },
+    warning:  { label: '참고',  cls: 'bg-yellow-400/10 text-yellow-400 border-yellow-400/30' },
+    danger:   { label: '감소',  cls: 'bg-red-400/10 text-red-400 border-red-400/30' },
+    neutral:  { label: '참고',  cls: 'bg-gray-400/10 text-gray-400 border-gray-400/30' },
   }[type]
   return (
     <span className={`text-xs px-2 py-0.5 rounded-full border font-medium ${cfg.cls}`}>
@@ -76,7 +76,7 @@ export default function InsightsTab({ monetaryData, fearGreedData, stablecoinDat
     if (correlationChartRef.current) { correlationChartRef.current.destroy(); correlationChartRef.current = null }
     if (sentimentChartRef.current) { sentimentChartRef.current.destroy(); sentimentChartRef.current = null }
 
-    // 1. Global M2 vs Nasdaq-100 상관관계 차트
+    // 1. Global M2 vs Nasdaq-100 월별 비교 차트
     if (
       correlationCanvasRef.current &&
       monetaryData?.globalM2History &&
@@ -90,7 +90,8 @@ export default function InsightsTab({ monetaryData, fearGreedData, stablecoinDat
         const nasdaqHist = monetaryData.marketIndices.nasdaq100History
         const labels = m2Hist.map(d => d.date.substring(0, 7))
         const m2Data = m2Hist.map(d => d.value / 1e12)
-        const nasdaqData = nasdaqHist.slice(-m2Hist.length).map(d => d.value)
+        const monthly=new Map([...nasdaqHist].sort((a,b)=>a.date.localeCompare(b.date)).map(p=>[p.date.slice(0,7),p.value]))
+        const nasdaqData=labels.map(label=>monthly.get(label)??null)
 
         correlationChartRef.current = new Chart(ctx, {
           type: 'line',
@@ -192,8 +193,8 @@ export default function InsightsTab({ monetaryData, fearGreedData, stablecoinDat
   }
 
   const latestFNG = fearGreedData?.[0]
-  const fngValue = latestFNG ? parseInt(latestFNG.value) : 50
-  const fngClass = latestFNG?.value_classification || 'Neutral'
+  const fngValue = latestFNG ? parseInt(latestFNG.value) : NaN
+  const fngClass = latestFNG?.value_classification || '참고'
 
   // 글로벌 M2 트렌드
   const m2Hist = monetaryData?.globalM2History || []
@@ -206,11 +207,10 @@ export default function InsightsTab({ monetaryData, fearGreedData, stablecoinDat
     monetaryData?.globalM2MissingRegions || monetaryData?.diagnostics?.globalM2MissingRegions || []
 
   // 인사이트 서사 생성
-  const narrative = fngValue < 30
-    ? '시장에 공포가 만연하지만 글로벌 유동성 공급은 지속되고 있습니다. 역사적으로 이런 구간은 우량 자산 매수 기회였습니다.'
-    : fngValue > 70
-    ? '유동성 증가 대비 시장 심리가 과열된 상태입니다. 단기 조정 가능성에 대비한 리스크 관리가 필요합니다.'
-    : '현재 유동성과 심리 지수가 중립적 균형을 이루고 있습니다. 거시 지표 변화를 모니터링하며 분할 접근이 유효합니다.'
+  const narrative = !Number.isFinite(fngValue) || !m2Latest || !m2Prev ? '심리와 통화량을 함께 해석할 자료가 부족합니다.' :
+    `공포·탐욕 ${fngValue}점, 글로벌 M2는 직전 관측 대비 ${m2Trend.toFixed(2)}%입니다. ` +
+    (m2Trend>0 && fngValue<30?'통화량이 늘어도 심리는 위축돼 있습니다. 스테이블 공급과 예치액도 함께 늘어나는지 확인하세요.':
+      m2Trend<0 && fngValue>70?'통화량 감소와 낙관적 심리가 엇갈립니다. 가격 상승에 공급이 따라오는지 확인하세요.':'심리 지수는 일별, 통화량은 저빈도 자료입니다. 심리 변화만으로 자금 이동을 판단하지 마세요.')
 
   // 시그널 분류
   const positiveSignals = signals.filter(s => s.type === 'positive')
@@ -240,9 +240,9 @@ export default function InsightsTab({ monetaryData, fearGreedData, stablecoinDat
                     size="xs"
                   />
                 </div>
-                <div className="text-white font-bold text-lg">${((monetaryData?.globalM2 || 0) / 1e12).toFixed(2)}T</div>
+                <div className="text-white font-bold text-lg">{monetaryData?.globalM2?`$${(monetaryData.globalM2/1e12).toFixed(2)}T`:'—'}</div>
                 <div className={`text-xs mt-0.5 ${m2TrendUp ? 'text-emerald-400' : 'text-red-400'}`}>
-                  {m2TrendUp ? '▲ 확장' : '▼ 수축'} {Math.abs(m2Trend).toFixed(2)}% (전월 대비)
+                  {m2Latest && m2Prev ? `${m2Trend.toFixed(2)}% (직전 관측 대비)`:'비교 자료 없음'}
                 </div>
                 {globalM2Estimated && globalM2MissingRegions.length > 0 && (
                   <div
@@ -264,14 +264,14 @@ export default function InsightsTab({ monetaryData, fearGreedData, stablecoinDat
               <div className="bg-[#21262d] border border-[#30363d] rounded-lg p-3">
                 <div className="text-xs text-gray-500 mb-1">🥇 Safe Haven (Gold)</div>
                 <div className="text-base font-bold text-yellow-400">
-                  ${(monetaryData?.marketIndices?.gold || 0).toLocaleString()}
+                  {monetaryData?.marketIndices?.gold ? `$${monetaryData.marketIndices.gold.toLocaleString()}`:'—'}
                 </div>
                 <div className="text-xs text-gray-500 mt-0.5">인플레이션 헤지</div>
               </div>
               <div className="bg-[#21262d] border border-[#30363d] rounded-lg p-3">
                 <div className="text-xs text-gray-500 mb-1">📈 Risk-on (S&P 500)</div>
                 <div className="text-base font-bold text-emerald-400">
-                  {(monetaryData?.marketIndices?.sp500 || 0).toLocaleString()}
+                  {monetaryData?.marketIndices?.sp500?.toLocaleString() || '—'}
                 </div>
                 <div className="text-xs text-gray-500 mt-0.5">기관 투자 신뢰도</div>
               </div>
@@ -285,7 +285,7 @@ export default function InsightsTab({ monetaryData, fearGreedData, stablecoinDat
         <div className="bg-[#161b22] border border-[#21262d] rounded-xl p-5 flex flex-col items-center">
           <h2 className="text-sm font-bold text-white mb-4 w-full">🎭 대중 심리 (Fear & Greed)</h2>
 
-          <FearGreedGauge value={fngValue} classification={fngClass} />
+          {Number.isFinite(fngValue)?<FearGreedGauge value={fngValue} classification={fngClass} />:<p>심리 데이터 없음</p>}
 
           <div className="w-full mt-4">
             <div className="text-xs text-gray-500 mb-2 text-center">최근 30일 추이</div>
@@ -319,18 +319,18 @@ export default function InsightsTab({ monetaryData, fearGreedData, stablecoinDat
             <span>🔔</span> 자동 데이터 신호 ({signals.length}개)
           </h2>
           <div className="flex items-center gap-2 text-xs">
-            <span className="px-2 py-0.5 rounded-full bg-emerald-400/10 text-emerald-400 border border-emerald-400/30">{positiveSignals.length} Bullish</span>
-            <span className="px-2 py-0.5 rounded-full bg-yellow-400/10 text-yellow-400 border border-yellow-400/30">{warningSignals.length} Neutral</span>
-            <span className="px-2 py-0.5 rounded-full bg-red-400/10 text-red-400 border border-red-400/30">{dangerSignals.length} Bearish</span>
+            <span className="px-2 py-0.5 rounded-full bg-emerald-400/10 text-emerald-400 border border-emerald-400/30">{positiveSignals.length} 증가</span>
+            <span className="px-2 py-0.5 rounded-full bg-yellow-400/10 text-yellow-400 border border-yellow-400/30">{warningSignals.length} 참고</span>
+            <span className="px-2 py-0.5 rounded-full bg-red-400/10 text-red-400 border border-red-400/30">{dangerSignals.length} 감소</span>
           </div>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 p-4">
           {signals.map((signal, idx) => {
             const cfg = signal.type === 'positive'
-              ? { icon: '↑', cls: 'border-emerald-500/30 bg-emerald-500/5', tCls: 'text-emerald-400', badgeCls: 'bg-emerald-400/10 text-emerald-400 border-emerald-400/30', label: 'Bullish' }
+              ? { icon: '↑', cls: 'border-emerald-500/30 bg-emerald-500/5', tCls: 'text-emerald-400', badgeCls: 'bg-emerald-400/10 text-emerald-400 border-emerald-400/30', label: '증가' }
               : signal.type === 'danger'
-              ? { icon: '↓', cls: 'border-red-500/30 bg-red-500/5', tCls: 'text-red-400', badgeCls: 'bg-red-400/10 text-red-400 border-red-400/30', label: 'Bearish' }
-              : { icon: '→', cls: 'border-yellow-500/30 bg-yellow-500/5', tCls: 'text-yellow-400', badgeCls: 'bg-yellow-400/10 text-yellow-400 border-yellow-400/30', label: 'Neutral' }
+              ? { icon: '↓', cls: 'border-red-500/30 bg-red-500/5', tCls: 'text-red-400', badgeCls: 'bg-red-400/10 text-red-400 border-red-400/30', label: '감소' }
+              : { icon: '→', cls: 'border-yellow-500/30 bg-yellow-500/5', tCls: 'text-yellow-400', badgeCls: 'bg-yellow-400/10 text-yellow-400 border-yellow-400/30', label: '참고' }
             return (
               <div key={idx} className={`border rounded-lg p-3.5 ${cfg.cls}`}>
                 <div className="flex items-center justify-between mb-2">
@@ -348,7 +348,7 @@ export default function InsightsTab({ monetaryData, fearGreedData, stablecoinDat
       {/* ── 상관관계 차트 ── */}
       <div className="bg-[#161b22] border border-[#21262d] rounded-xl p-5">
         <h2 className="text-sm font-bold text-white flex items-center gap-2 mb-4">
-          <span>📊</span> 글로벌 유동성 vs Nasdaq-100 상관관계
+          <span>📊</span> 글로벌 유동성 vs Nasdaq-100 월별 비교
         </h2>
         <div className="h-64">
           {monetaryData?.globalM2History?.length && monetaryData?.marketIndices?.nasdaq100History?.length ? (
