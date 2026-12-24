@@ -148,7 +148,7 @@ async function buildStablecoinsData(): Promise<StablecoinsPayload> {
 export async function GET() {
   try {
     const result = await swrCache<StablecoinsPayload>({
-      key: 'stablecoins-v2',
+      key: 'stablecoins-v3',
       freshTtlMs: CACHE_TTL,
       fetcher: buildStablecoinsData,
       shouldStore: (d) => Array.isArray(d.stablecoins) && d.stablecoins.length > 0,
