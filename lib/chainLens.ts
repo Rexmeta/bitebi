@@ -21,11 +21,18 @@ export type ChainDelta = {
   unobserved: Unobserved[]
 }
 
+export type UnmatchedChain = Pick<ChainDelta, 'chain' | 'unobserved'>
+export type ChainMovesData = {
+  day: ChainDelta[]
+  week: ChainDelta[]
+  unmatched?: { day: UnmatchedChain[]; week: UnmatchedChain[] }
+}
+
 function balance(value: unknown) {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null
 }
 
-export function matchedChains(assets: Asset[], period: Period): ChainDelta[] {
+export function compareChains(assets: Asset[], period: Period) {
   const totals = new Map<string, ChainDelta>()
   assets.forEach((asset, index) => {
     const id = String(asset.id ?? `asset-${index}`)
@@ -49,14 +56,26 @@ export function matchedChains(assets: Asset[], period: Period): ChainDelta[] {
       row.contributions.push({ ...coin, before, after, delta: after - before, isNew: before === 0 })
     }
   })
-  const rows = [...totals.values()].filter(row => row.contributions.length > 0)
-  for (const row of rows) {
+  const matched: ChainDelta[] = []
+  const unmatched: UnmatchedChain[] = []
+  for (const row of totals.values()) {
+    if (!row.contributions.length) {
+      unmatched.push({ chain: row.chain, unobserved: row.unobserved })
+      continue
+    }
+    matched.push(row)
     row.count = row.contributions.length
     row.delta = row.after - row.before
     row.coverage = row.observedAfter > 0 ? 100 * (row.after / row.observedAfter) : null
     row.contributions.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
   }
-  return rows.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
+  matched.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
+  unmatched.sort((a, b) => a.chain.localeCompare(b.chain))
+  return { matched, unmatched }
+}
+
+export function matchedChains(assets: Asset[], period: Period): ChainDelta[] {
+  return compareChains(assets, period).matched
 }
 
 export function contributionCheck(row: ChainDelta) {

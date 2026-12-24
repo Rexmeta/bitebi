@@ -1,7 +1,7 @@
 const {test} = require('node:test')
 const assert = require('node:assert/strict')
 require('ts-node').register({project:'tsconfig.scripts.json', transpileOnly:true})
-const {matchedChains, contributionCheck} = require('../lib/chainLens')
+const {matchedChains, compareChains, chainBalance, contributionCheck} = require('../lib/chainLens')
 const coin = (id, now, week, day) => ({id, symbol:'USD', chainCirculating:{A:{
   current:{peggedUSD:now}, circulatingPrevWeek:{peggedUSD:week}, circulatingPrevDay:{peggedUSD:day}
 }}})
@@ -18,6 +18,22 @@ test('coverage uses observed current supply; missing is not a zero baseline', ()
   assert.equal(contributionCheck({...row,delta:-19}).matches,false)
   const [day] = matchedChains(assets,'circulatingPrevDay')
   assert.deepEqual([day.count,day.delta,day.coverage],[1,5,40])
+})
+
+test('unmatched chains retain missing endpoints by period without changing net or offset', () => {
+  const assets = [coin(1,40,undefined,35),coin(2,undefined,30),coin(3,0,undefined,0),coin(4,NaN,-1)]
+  const week = compareChains(assets,'circulatingPrevWeek')
+  assert.deepEqual(week.matched,[])
+  assert.deepEqual(week.unmatched.map(r=>r.chain),['A'])
+  assert.deepEqual(week.unmatched[0].unobserved.map(c=>[c.before,c.after]),
+    [[null,40],[30,null],[null,0],[null,null]])
+  const day = compareChains(assets,'circulatingPrevDay')
+  assert.deepEqual(day.unmatched,[])
+  assert.equal(day.matched[0].unobserved.length,2)
+  const other = {chainCirculating:{B:coin(5,10,0).chainCirculating.A,C:coin(6,1,7).chainCirculating.A}}
+  const mixed = compareChains([...assets,other],'circulatingPrevWeek')
+  assert.deepEqual(mixed.unmatched,week.unmatched)
+  assert.deepEqual(chainBalance(mixed.matched),{up:10,down:6,net:4,offset:75})
 })
 
 test('zero current total has no coverage ratio; reconcile beyond visible rows', () => {

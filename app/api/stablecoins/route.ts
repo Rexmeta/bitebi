@@ -1,4 +1,4 @@
-import {matchedChains,type ChainDelta} from '@/lib/chainLens'
+import {compareChains,type ChainMovesData} from '@/lib/chainLens'
 import { NextResponse } from 'next/server'
 import { swrCache } from '@/lib/persistentCache'
 
@@ -16,7 +16,7 @@ async function fetchWithRetry(url: string, options: RequestInit, retries = 3): P
 }
 
 interface StablecoinsPayload {
-  chainMoves?:{day:ChainDelta[];week:ChainDelta[]}
+  chainMoves?: ChainMovesData
   stablecoins: any[]
   totalSupply: number
   totalSupplyHistory: { date: string; value: number }[]
@@ -47,7 +47,12 @@ async function buildStablecoinsData(): Promise<StablecoinsPayload> {
     // ✅ FIX #5: totalSupply computed from the FULL set (not just top-15)
     totalSupply = usdPegged.reduce((sum: number, s: any) => sum + (s.circulating?.peggedUSD || 0), 0)
 
-    chainMoves={day:matchedChains(usdPegged,'circulatingPrevDay'),week:matchedChains(usdPegged,'circulatingPrevWeek')}
+    const day = compareChains(usdPegged, 'circulatingPrevDay')
+    const week = compareChains(usdPegged, 'circulatingPrevWeek')
+    chainMoves = {
+      day: day.matched, week: week.matched,
+      unmatched: { day: day.unmatched, week: week.unmatched },
+    }
     llamaData = usdPegged.slice(0, 15).map((s: any) => {
       const mcap = s.circulating?.peggedUSD || 0
 
@@ -148,7 +153,7 @@ async function buildStablecoinsData(): Promise<StablecoinsPayload> {
 export async function GET() {
   try {
     const result = await swrCache<StablecoinsPayload>({
-      key: 'stablecoins-v3',
+      key: 'stablecoins-v4',
       freshTtlMs: CACHE_TTL,
       fetcher: buildStablecoinsData,
       shouldStore: (d) => Array.isArray(d.stablecoins) && d.stablecoins.length > 0,

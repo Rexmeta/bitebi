@@ -1,4 +1,4 @@
-import type {ChainDelta} from '@/lib/chainLens'
+import type {ChainMovesData} from '@/lib/chainLens'
 import {analyzeFlow} from '@/lib/flowLens'
 import { useState, useEffect, useCallback, useRef } from 'react'
 
@@ -72,7 +72,7 @@ export interface StablecoinItem {
 
 export interface StablecoinData {
   stale?:boolean
-  chainMoves?:{day:ChainDelta[];week:ChainDelta[]}
+  chainMoves?: ChainMovesData
   totalSupplyHistory?:{date:string;value:number}[]
   stablecoins: StablecoinItem[]
   totalSupply: number
