@@ -43,6 +43,7 @@ const withPWA = require('next-pwa')({
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  devIndicators: false,
   // Replit serves the preview through a proxied iframe. Keep both the
   // workspace domain and the local preview origin allowed for HMR.
   allowedDevOrigins: [
@@ -80,6 +81,14 @@ const nextConfig = {
   async redirects() {
     return [
       { source: '/stablecoin-tracker', destination: '/stablecoins', permanent: true },
+      { source: '/youtube', destination: '/news', permanent: false },
+      { source: '/trending', destination: '/news', permanent: false },
+      { source: '/social', destination: '/news', permanent: false },
+      { source: '/with-ai', destination: '/topic', permanent: false },
+      { source: '/whale-tracker', destination: '/money-tracker', permanent: false },
+      { source: '/money-tracker/global-equity', destination: '/money-tracker', permanent: false },
+      { source: '/money-tracker/onchain-cohorts', destination: '/money-tracker', permanent: false },
+      { source: '/money-tracker/exchange-netflow', destination: '/money-tracker', permanent: false },
       { source: '/aggregator', destination: '/news', permanent: true },
       {
         source: '/:path*',
@@ -91,10 +100,6 @@ const nextConfig = {
   },
   async rewrites() {
     return [
-      {
-        source: '/',
-        destination: '/money-tracker',
-      },
       {
         source: '/stablecoin',
         destination: '/stablecoins'

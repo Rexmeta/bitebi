@@ -6,7 +6,7 @@ import { listMetrics } from '@/lib/metrics'
 
 interface Point { date: string; value: number }
 
-async function loadMetric(id: string): Promise<{ history: Point[]; current: any } | null> {
+async function loadMetric(id: string): Promise<{ history: Point[]; current: any; estimated:boolean; stale:boolean } | null> {
   try {
     const r = await fetch(`/api/metric-data/${id}`)
     const j = await r.json()
@@ -15,53 +15,17 @@ async function loadMetric(id: string): Promise<{ history: Point[]; current: any 
   } catch { return null }
 }
 
-function alignByDate(a: Point[], b: Point[]): { dates: string[]; av: number[]; bv: number[] } {
-  const map = new Map<string, number>()
-  for (const p of b) map.set(p.date, p.value)
-  const dates: string[] = [], av: number[] = [], bv: number[] = []
-  for (const p of a) {
-    if (map.has(p.date)) {
-      dates.push(p.date)
-      av.push(p.value)
-      bv.push(map.get(p.date)!)
-    }
-  }
-  return { dates, av, bv }
-}
-
-function pearson(x: number[], y: number[]): number {
-  const n = Math.min(x.length, y.length)
-  if (n === 0) return NaN
-  const mx = x.reduce((s, v) => s + v, 0) / n
-  const my = y.reduce((s, v) => s + v, 0) / n
-  let num = 0, dx = 0, dy = 0
-  for (let i = 0; i < n; i++) {
-    const a = x[i] - mx, b = y[i] - my
-    num += a * b; dx += a * a; dy += b * b
-  }
-  return dx > 0 && dy > 0 ? num / Math.sqrt(dx * dy) : 0
-}
-
-function bestLag(av: number[], bv: number[], maxLag = 30): { lag: number; corr: number } {
-  let best = { lag: 0, corr: -Infinity }
-  for (let lag = -maxLag; lag <= maxLag; lag++) {
-    let x: number[], y: number[]
-    if (lag >= 0) { x = av.slice(0, av.length - lag); y = bv.slice(lag) }
-    else { x = av.slice(-lag); y = bv.slice(0, bv.length + lag) }
-    if (x.length < 5) continue
-    const c = pearson(x, y)
-    if (c > best.corr) best = { lag, corr: c }
-  }
-  return best
-}
+import {alignByDate,pearson,bestLag} from '@/lib/compareSeries'
 
 export default function CompareTool() {
-  const metrics = listMetrics()
-  const [a, setA] = useState<string>('global-liquidity')
+  const metrics = listMetrics().filter(m=>m.historySelector!==undefined)
+  const [a, setA] = useState<string>('btc-price')
   const [b, setB] = useState<string>('stablecoin-supply')
   const [aData, setAData] = useState<Point[]>([])
   const [bData, setBData] = useState<Point[]>([])
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [notes,setNotes]=useState('')
+  const [copied,setCopied]=useState('')
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const chartRef = useRef<Chart | null>(null)
@@ -72,7 +36,8 @@ export default function CompareTool() {
     const u = new URL(window.location.href)
     const ap = u.searchParams.get('a'), bp = u.searchParams.get('b')
     if (ap && metrics.find(m => m.id === ap)) setA(ap)
-    if (bp && metrics.find(m => m.id === bp)) setB(bp)
+    if (bp && metrics.find(m => m.id === bp) && bp!==(ap||a)) setB(bp)
+    else if(ap===b) setB(a)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -87,12 +52,13 @@ export default function CompareTool() {
   // load data
   useEffect(() => {
     let cancelled = false
-    setLoading(true)
+    setLoading(true); setAData([]); setBData([]); setCopied(''); setNotes('')
     Promise.all([loadMetric(a), loadMetric(b)]).then(([da, db]) => {
       if (cancelled) return
       if (alignByDate(da?.history || [],db?.history || []).dates.length) trackEvent('mt_compare_render',{metric:a,second:b})
       setAData(da?.history || [])
       setBData(db?.history || [])
+      setNotes([da,db].map((m,i)=>!m ? `${i?'B':'A'} 조회 실패` : [m.estimated?'추정 포함':'',m.stale?'갱신 지연':''].filter(Boolean).map(t=>`${i?'B':'A'} ${t}`).join(' · ')).filter(Boolean).join(' · '))
       setLoading(false)
     })
     return () => { cancelled = true }
@@ -100,7 +66,7 @@ export default function CompareTool() {
 
   const aligned = useMemo(() => alignByDate(aData, bData), [aData, bData])
   const corr = useMemo(() => pearson(aligned.av, aligned.bv), [aligned])
-  const lag = useMemo(() => bestLag(aligned.av, aligned.bv, 30), [aligned])
+  const lag = useMemo(() => bestLag(aligned), [aligned])
 
   useEffect(() => {
     if (chartRef.current) { chartRef.current.destroy(); chartRef.current = null }
@@ -141,29 +107,35 @@ export default function CompareTool() {
     link.click()
   }
 
-  const copyShare = () => {
+  const copyShare = async () => {
     if (typeof window === 'undefined') return
-    navigator.clipboard?.writeText(window.location.href)
+    try {await navigator.clipboard.writeText(window.location.href);setCopied('복사됨')} catch {setCopied('주소창에서 복사하세요')}
   }
 
   return (
     <div className="space-y-4">
       <div className="bg-[#161b22] border border-[#21262d] rounded-xl p-4 md:p-5 grid grid-cols-1 md:grid-cols-3 gap-3">
-        <Selector label="좌측 축 (A)" value={a} onChange={setA} options={metrics.map(m => ({ id: m.id, label: m.shortTitle }))} />
-        <Selector label="우측 축 (B)" value={b} onChange={setB} options={metrics.map(m => ({ id: m.id, label: m.shortTitle }))} />
+        <Selector label="좌측 축 (A)" value={a} onChange={setA} options={metrics.filter(m=>m.id!==b).map(m => ({ id: m.id, label: m.shortTitle }))} />
+        <Selector label="우측 축 (B)" value={b} onChange={setB} options={metrics.filter(m=>m.id!==a).map(m => ({ id: m.id, label: m.shortTitle }))} />
         <div className="flex items-end gap-2">
-          <button onClick={copyShare} className="text-xs px-3 py-2 rounded-lg bg-[#21262d] hover:bg-[#30363d] border border-[#30363d] text-gray-200">공유 URL 복사</button>
-          <button onClick={downloadPng} className="text-xs px-3 py-2 rounded-lg bg-[#21262d] hover:bg-[#30363d] border border-[#30363d] text-gray-200">PNG 다운로드</button>
+          <button onClick={copyShare} className="text-xs px-3 py-2 rounded-lg bg-[#21262d] hover:bg-[#30363d] border border-[#30363d] text-gray-200">{copied||'공유 URL 복사'}</button>
+          <button disabled={!aligned.dates.length || loading} onClick={downloadPng} className="text-xs px-3 py-2 rounded-lg bg-[#21262d] hover:bg-[#30363d] border border-[#30363d] text-gray-200">PNG 다운로드</button>
         </div>
       </div>
 
+      <div className="flex flex-wrap gap-2">
+        {[["btc-price","stablecoin-supply","BTC와 대기자금"],["stablecoin-supply","defi-tvl","공급과 예치액"],["btc-price","fear-greed","가격과 심리"]].map(([x,y,label])=><button key={label} aria-pressed={a===x&&b===y} onClick={()=>{setA(x);setB(y)}} className="rounded-lg px-4 py-2 text-sm bg-slate-800 aria-pressed:bg-teal-900 aria-pressed:text-teal-200">{label}</button>)}
+      </div>
+      {notes && <p role="status" className="text-amber-300">{notes}</p>}
+      {!!aligned.dates.length && <p className="text-sm text-gray-300">{aligned.dates[0]} — {aligned.dates.at(-1)} · {Number.isFinite(corr)?`두 지표의 수준은 ${Math.abs(corr)<0.3?'뚜렷한 선형 관계를 보이지 않았습니다.':corr>0?'같은 방향으로 움직이는 경향이 있었습니다.':'반대 방향으로 움직이는 경향이 있었습니다.'}`:'표본 부족 또는 변동 없음으로 해석을 보류합니다.'}</p>}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Stat label="공통 데이터 점" value={`${aligned.dates.length}`} />
+        <Stat label="공통 관측일" value={`${aligned.dates.length}`} />
         <Stat label="피어슨 상관계수" value={isFinite(corr) ? corr.toFixed(3) : '-'} valueClass={corr > 0.5 ? 'text-emerald-400' : corr < -0.5 ? 'text-red-400' : 'text-gray-200'} />
-        <Stat label="최대 상관 lag" value={`${lag.lag}일`} sub={isFinite(lag.corr) ? `r=${lag.corr.toFixed(2)}` : ''} />
-        <Stat label="해석" value={lag.lag > 0 ? 'A가 선행' : lag.lag < 0 ? 'B가 선행' : '동시'} valueClass="text-amber-300" />
+        <Stat label="최대 상관 시차" value={isFinite(lag.corr)?`${lag.lag}일`:'—'} sub={isFinite(lag.corr) ? `r=${lag.corr.toFixed(2)}` : ''} />
+        <Stat label="해석" value={!isFinite(lag.corr)||lag.corr<=0?'판단 보류':lag.lag > 0 ? 'A가 선행' : lag.lag < 0 ? 'B가 선행' : '동시'} valueClass="text-amber-300" />
       </div>
 
+      <p className="text-xs text-gray-400">상관계수는 5개 이상, 시차는 공통 관측일의 70% 이상이면서 최소 10개가 겹치는 날짜만 사용합니다. 값의 상관은 수익률이나 미래 예측력이 아닙니다.</p>
       <div className="bg-[#161b22] border border-[#21262d] rounded-xl p-4 md:p-5">
         <div className="h-[420px]">
           {loading

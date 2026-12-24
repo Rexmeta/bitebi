@@ -5,7 +5,7 @@ import Analytics from './components/Analytics'
 import './globals.css'
 import type { Metadata, Viewport } from 'next'
 import { Inter } from 'next/font/google'
-import Link from 'next/link'
+import FocusNav from './components/FocusNav'
 import { AD_CLIENT } from '../lib/adsense'
 import AdSenseInitializer from './components/AdSenseInitializer'
 import { OrganizationJsonLd } from './components/JsonLd'
@@ -23,11 +23,11 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://bitebi.com'),
   alternates: { canonical: './' },
   title: {
-    default: 'Bitebi — 실시간 비트코인 시세, 암호화폐 뉴스 및 분석',
+    default: 'Bitebi — 가상자산 자금 흐름과 한국 시장 진단',
     template: '%s | Bitebi',
   },
-  description: '비트코인 시세, 이더리움 가격, 암호화폐 뉴스, 고래 거래 추적, 스테이블코인 분석을 실시간으로 제공하는 한국어 암호화폐 정보 플랫폼',
-  keywords: ['비트코인 시세', '비트코인 가격', '이더리움 가격', '암호화폐 뉴스', '코인 시세', '크립토', '블록체인', '실시간 시세', '고래 거래', '스테이블코인', '비트코인 투자', '암호화폐 거래소', 'bitcoin price', 'crypto news'],
+  description: '스테이블코인 공급, DeFi 예치액과 BTC 가격을 같은 기간으로 비교하고 국내 가격 차이와 원화 시장 참여를 확인하세요.',
+  keywords: ['자금 흐름', '김치프리미엄', '스테이블코인 공급', 'DeFi TVL', '비트코인 가격'],
   authors: [{ name: 'bitebi team' }],
   creator: 'bitebi',
   publisher: 'bitebi',
@@ -46,14 +46,14 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'ko_KR',
     url: 'https://bitebi.com',
-    title: 'Bitebi — 실시간 비트코인 시세, 암호화폐 뉴스 및 분석',
-    description: '비트코인 시세, 이더리움 가격, 암호화폐 뉴스, 고래 거래 추적을 실시간으로 제공하는 한국어 정보 플랫폼',
+    title: 'Bitebi — 가상자산 자금 흐름과 한국 시장 진단',
+    description: '스테이블코인 공급, DeFi 예치액과 BTC 가격을 같은 기간으로 비교하고 국내 가격 차이와 원화 시장 참여를 확인하세요.',
     siteName: 'Bitebi',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Bitebi — 실시간 비트코인 시세, 암호화폐 뉴스 및 분석',
-    description: '비트코인 시세, 이더리움 가격, 암호화폐 뉴스, 고래 거래 추적을 실시간으로 제공하는 한국어 정보 플랫폼',
+    title: 'Bitebi — 가상자산 자금 흐름과 한국 시장 진단',
+    description: '스테이블코인 공급, DeFi 예치액과 BTC 가격을 같은 기간으로 비교하고 국내 가격 차이와 원화 시장 참여를 확인하세요.',
     creator: '@bitebi',
   },
   other: { 'google-adsense-account': AD_CLIENT },
@@ -76,72 +76,15 @@ export default function RootLayout({
       <head>
         <OrganizationJsonLd />
       </head>
-      <body className={`${inter.className} bg-[#1b1f23] text-white min-h-screen`}>
+      <body className={`${inter.className} bg-[#0d1319] text-white min-h-screen`}>
 
-        {/* ── 헤더 네비게이션 ── */}
-        <header className="bg-[#161b22] border-b border-[#30363d]">
-          <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex justify-between h-16">
-              <div className="flex items-center">
-                <Link href="/" className="flex items-center">
-                  <span className="text-xl font-bold text-yellow-400">Bitebi</span>
-                </Link>
-              </div>
-              <div className="hidden md:flex items-center space-x-4">
-                <Link href="/" className="text-gray-300 hover:text-white text-sm">홈</Link>
-                <Link href="/news" className="text-gray-300 hover:text-white text-sm">뉴스</Link>
-                <Link href="/daily-report" className="text-yellow-400 hover:text-yellow-300 text-sm font-medium">📊 일일리포트</Link>
-                <Link href="/glossary" className="text-yellow-400 hover:text-yellow-300 text-sm font-medium">📚 용어사전</Link>
-                <Link href="/topic" className="text-yellow-400 hover:text-yellow-300 text-sm font-medium">🔥 토픽</Link>
-                <Link href="/youtube" className="text-gray-300 hover:text-white text-sm">YouTube</Link>
-                <Link href="/fear-greed" className="text-gray-300 hover:text-white text-sm">공포·탐욕</Link>
-                <Link href="/money-tracker" className="text-gray-300 hover:text-white text-sm">머니트래커</Link>
-                <Link href="/money-tracker/global-equity" className="text-cyan-300 hover:text-cyan-200 text-sm">세계 주식</Link>
-              </div>
-            </div>
-          </nav>
-        </header>
-
+        <FocusNav />
         <Analytics />
         <main className="max-w-7xl mx-auto px-4 py-6">
           <AdSenseInitializer>{children}</AdSenseInitializer>
           <MarketNext reading={reading} />
         </main>
         <SiteFooter />
-
-        {/* ── 모바일 하단 네비게이션 ── */}
-        <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-[#13161a] border-t border-[#2d333b] z-50">
-          <div className="flex justify-around py-2">
-            <Link href="/" className="flex flex-col items-center text-gray-400 hover:text-yellow-400 min-w-[44px] min-h-[44px] justify-center">
-              <span className="text-lg">🏠</span>
-              <span className="text-xs">홈</span>
-            </Link>
-            <Link href="/news" className="flex flex-col items-center text-gray-400 hover:text-yellow-400 min-w-[44px] min-h-[44px] justify-center">
-              <span className="text-lg">📰</span>
-              <span className="text-xs">뉴스</span>
-            </Link>
-            <Link href="/daily-report" className="flex flex-col items-center text-yellow-400 hover:text-yellow-300 min-w-[44px] min-h-[44px] justify-center">
-              <span className="text-lg">📊</span>
-              <span className="text-xs">리포트</span>
-            </Link>
-            <Link href="/glossary" className="flex flex-col items-center text-yellow-400 hover:text-yellow-300 min-w-[44px] min-h-[44px] justify-center">
-              <span className="text-lg">📚</span>
-              <span className="text-xs">용어</span>
-            </Link>
-            <Link href="/topic" className="flex flex-col items-center text-yellow-400 hover:text-yellow-300 min-w-[44px] min-h-[44px] justify-center">
-              <span className="text-lg">🔥</span>
-              <span className="text-xs">토픽</span>
-            </Link>
-            <Link href="/fear-greed" className="flex flex-col items-center text-gray-400 hover:text-yellow-400 min-w-[44px] min-h-[44px] justify-center">
-              <span className="text-lg">😱</span>
-              <span className="text-xs">공포탐욕</span>
-            </Link>
-            <Link href="/whale-tracker" className="flex flex-col items-center text-gray-400 hover:text-yellow-400 min-w-[44px] min-h-[44px] justify-center">
-              <span className="text-lg">🐋</span>
-              <span className="text-xs">고래</span>
-            </Link>
-          </div>
-        </nav>
 
       </body>
     </html>

@@ -1,3 +1,4 @@
+import { SITE_URL as base } from '@/lib/marketSnapshot'
 // Cron-style watchlist evaluator. Designed to be hit every ~5 minutes by
 // an external scheduler (Replit Scheduled Deployments, GitHub Actions, etc.).
 //
@@ -7,13 +8,14 @@
 //   - If unset, the route is open (suitable for local dev only).
 //
 // For each watched item with a threshold/direction, the route fetches the
-// metric value via the internal /api/metric-data/[id] endpoint, checks the
+// metric value via the shared metric loader, checks the
 // breach, and dispatches email + Telegram notifications. A per-item cooldown
 // (NOTIFY_COOLDOWN_MS) prevents repeat-spamming while a breach persists.
 
 import { NextRequest, NextResponse } from 'next/server'
 import { loadAll, saveAll } from '@/lib/watchlistStore'
 import { sendEmail, sendTelegram } from '@/lib/notify'
+import { loadMetric } from '@/lib/loadMetric'
 import { getMetric } from '@/lib/metrics'
 
 const NOTIFY_COOLDOWN_MS = 6 * 60 * 60 * 1000 // 6 hours per (token, metric)
@@ -29,21 +31,15 @@ function authorized(req: NextRequest): boolean {
   return false
 }
 
-function internalBase(req: NextRequest): string {
-  const env = process.env.NEXT_PUBLIC_BASE_URL || process.env.NEXT_INTERNAL_BASE_URL
-  if (env) return env.replace(/\/+$/, '')
-  try { return req.nextUrl.origin } catch {}
-  return 'http://localhost:5000'
-}
-
-async function fetchCurrent(base: string, metricId: string): Promise<{ current: number; title: string; unit: string } | null> {
+async function fetchCurrent(metricId: string): Promise<{ current: number; title: string; unit: string } | null> {
   try {
-    const r = await fetch(`${base}/api/metric-data/${encodeURIComponent(metricId)}`, { cache: 'no-store' })
-    const j = await r.json()
-    if (!j?.success) return null
-    const cur = Number(j.data?.current)
-    if (!isFinite(cur)) return null
-    return { current: cur, title: j.data?.title || metricId, unit: j.data?.unit || '' }
+    const metric = getMetric(metricId)
+    if (!metric) return null
+    const data = await loadMetric(metric)
+    if (data?.current == null || data.stale) return null
+    const current = Number(data.current)
+    if (!Number.isFinite(current)) return null
+    return {current, title:metric.title, unit:metric.unit}
   } catch { return null }
 }
 
@@ -62,7 +58,6 @@ function formatValue(v: number, unit: string): string {
 export async function GET(req: NextRequest) {
   if (!authorized(req)) return NextResponse.json({ success: false, error: 'unauthorized' }, { status: 401 })
 
-  const base = internalBase(req)
   const all = loadAll()
   const tokens = Object.keys(all)
   const nowMs = Date.now()
@@ -72,7 +67,7 @@ export async function GET(req: NextRequest) {
   const metricCache = new Map<string, Awaited<ReturnType<typeof fetchCurrent>>>()
   async function getCurrent(id: string) {
     if (metricCache.has(id)) return metricCache.get(id)!
-    const v = await fetchCurrent(base, id)
+    const v = await fetchCurrent(id)
     metricCache.set(id, v)
     return v
   }

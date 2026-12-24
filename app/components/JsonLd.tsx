@@ -6,13 +6,8 @@ export function HomeJsonLd() {
     "@type": "WebSite",
     "name": "Bitebi",
     "url": "https://bitebi.com",
-    "description": "비트코인 시세, 이더리움 가격, 암호화폐 뉴스, 고래 거래 추적을 실시간으로 제공하는 한국어 암호화폐 정보 플랫폼",
-    "inLanguage": "ko",
-    "potentialAction": {
-      "@type": "SearchAction",
-      "target": "https://bitebi.com/search?q={search_term_string}",
-      "query-input": "required name=search_term_string"
-    }
+    "description": "가상자산 자금 흐름과 한국 시장 분석",
+    "inLanguage": "ko"
   }
 
   return (

@@ -2,41 +2,34 @@
 
 import React, { useEffect, useRef, useState } from 'react'
 import AffiliateCta from '../components/AffiliateCta'
-import RelatedContent, { getRelatedLinks } from '../components/RelatedContent'
 import { useMoneyTrackerData } from './hooks/useMoneyTrackerData'
 import FlowDesk from './components/FlowDesk'
 import OverviewTab from './components/OverviewTab'
-import MoneySupplyTab from './components/MoneySupplyTab'
-import MetricsTab from './components/MetricsTab'
 import MacroTab from './components/MacroTab'
-import AnalysisTab from './components/AnalysisTab'
 import InsightsTab from './components/InsightsTab'
 import { ErrorState } from './components/ErrorState'
 import styles from './FlowDesk.module.css'
 
 const TABS = [
   { key: 'overview', label: '흐름 개요' },
-  { key: 'insights', label: '인사이트' },
-  { key: 'money-supply', label: '통화량' },
-  { key: 'metrics', label: '핵심 지표' },
-  { key: 'macro', label: '매크로' },
-  { key: 'analysis', label: '분석 도구' },
+  { key: 'insights', label: '시장 신호' },
+  { key: 'macro', label: '거시 유동성' },
 ]
 
-const MoneyTrackerPage = ({ aiSummary }: { aiSummary?: React.ReactNode }) => {
+const MoneyTrackerPage = () => {
   const [activeTab, setActiveTab] = useState('overview')
   const [notification, setNotification] = useState<string | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const { stablecoinData, monetaryData, defiStats, fearGreedData, loading, error, lastFetchTime, signals, monetaryStatus, monetaryError, sourceStatus, refetch } = useMoneyTrackerData()
 
   useEffect(() => {
-    const watch = () => { if (window.location.hash === '#watchlist') setActiveTab('overview') }
+    const watch = () => { if (['#watchlist','#chains'].includes(window.location.hash)) setActiveTab('overview') }
     watch()
     window.addEventListener('hashchange', watch)
     const handler = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement
       if (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return
-      if ((event.ctrlKey || event.metaKey) && /^[1-6]$/.test(event.key)) {
+      if ((event.ctrlKey || event.metaKey) && /^[1-3]$/.test(event.key)) {
         event.preventDefault()
         setActiveTab(TABS[Number(event.key) - 1].key)
       }
@@ -53,8 +46,8 @@ const MoneyTrackerPage = ({ aiSummary }: { aiSummary?: React.ReactNode }) => {
   }
 
   useEffect(() => {
-    if (activeTab !== 'overview' || window.location.hash !== '#watchlist' || loading) return
-    const id = window.setTimeout(() => document.getElementById('watchlist')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 150)
+    if (activeTab !== 'overview' || !['#watchlist','#chains'].includes(window.location.hash) || loading) return
+    const id = window.setTimeout(() => document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 150)
     return () => window.clearTimeout(id)
   }, [activeTab, loading])
 
@@ -73,10 +66,7 @@ const MoneyTrackerPage = ({ aiSummary }: { aiSummary?: React.ReactNode }) => {
     switch (activeTab) {
       case 'overview': return <><FlowDesk stablecoinData={stablecoinData} defiStats={defiStats} loading={loading} onRetry={() => refresh(true)} /><OverviewTab stablecoinData={stablecoinData} monetaryData={monetaryData} defiStats={defiStats} loading={loading} signals={signals} onRetry={refetch} monetaryStatus={monetaryStatus} monetaryError={monetaryError} sourceStatus={sourceStatus} /></>
       case 'insights': return <InsightsTab monetaryData={monetaryData} fearGreedData={fearGreedData} stablecoinData={stablecoinData} signals={signals} loading={loading} />
-      case 'money-supply': return <MoneySupplyTab stablecoinData={stablecoinData} monetaryData={monetaryData} defiStats={defiStats} loading={loading} onRetry={refetch} />
-      case 'metrics': return <MetricsTab defiStats={defiStats} stablecoinData={stablecoinData} loading={loading} onRetry={refetch} />
       case 'macro': return <MacroTab monetaryData={monetaryData} defiStats={defiStats} stablecoinData={stablecoinData} signals={signals} loading={loading} onRetry={refetch} />
-      case 'analysis': return <AnalysisTab />
       default: return null
     }
   }
@@ -114,7 +104,7 @@ const MoneyTrackerPage = ({ aiSummary }: { aiSummary?: React.ReactNode }) => {
             setActiveTab(TABS[next].key)
             document.getElementById(`flow-tab-${TABS[next].key}`)?.focus()
           }} tabIndex={activeTab === tab.key ? 0 : -1} className={`${styles.tab} ${activeTab === tab.key ? styles.tabActive : ''}`}>{tab.label}</button>)}</div>
-          <span className={styles.navIndex}>LIQUIDITY INTELLIGENCE / 01—06</span>
+          <span className={styles.navIndex}>LIQUIDITY INTELLIGENCE / 01—03</span>
         </nav>
         <details className={styles.quality}>
           <summary>통화량 데이터 품질 · {missing.length > 0 ? `${missing.length}개 지표 대체·지연` : '수집 상태 확인'}{estimated ? ' · M2 추정 포함' : ''}{diagnostics?.completeness != null ? ` · 완전성 ${diagnostics.completeness}%` : ''}</summary>
@@ -131,7 +121,6 @@ const MoneyTrackerPage = ({ aiSummary }: { aiSummary?: React.ReactNode }) => {
           {renderTabContent()}
           <AffiliateCta slot="chart" />
         </div>
-        <div className="pb-8">{aiSummary}<div className="mt-6"><RelatedContent links={getRelatedLinks('/money-tracker')} /></div></div>
       </div>
       {notification && <div className={styles.toast} role="status">{notification}</div>}
     </div>

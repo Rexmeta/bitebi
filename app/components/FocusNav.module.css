@@ -1,0 +1,21 @@
+.root { display: contents; font-family: var(--focus-sans), sans-serif; }
+.header { position: sticky; top: 0; z-index: 50; background: #0d1319; border-bottom: 1px solid #293740; }
+.inner { max-width: 80rem; height: 60px; margin: auto; padding: 0 1rem; display: flex; align-items: center; justify-content: space-between; }
+.brand { display: inline-flex; min-height: 44px; align-items: center; gap: 10px; color: #ece8dc; font: 600 20px var(--focus-sans), sans-serif; letter-spacing: -.03em; }
+.root svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: square; }
+.brand .needle { stroke: #ff8557; transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+.brand:hover .needle { transform: translateX(-5px); }
+.desktop { display: none; height: 100%; }
+.desktop a { position: relative; display: flex; align-items: center; padding: 0 16px; color: #a3afb3; font-size: 15px; font-weight: 500; transition: color .15s; }
+.desktop a:last-child { padding-right: 0; }
+.desktop a:hover, .root a[aria-current] { color: #ece8dc; }
+.desktop a::after, .mobile a::before { content: ''; position: absolute; left: 50%; width: 2px; height: 12px; margin-left: -1px; background: #ff8557; transform: scaleY(0); transition: transform .2s; }
+.desktop a::after { bottom: 0; transform-origin: bottom; }
+.desktop a[aria-current]::after, .mobile a[aria-current]::before { transform: scaleY(1); }
+.mobile { position: fixed; inset: auto 0 0; z-index: 50; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding-bottom: env(safe-area-inset-bottom); background: #121b22; border-top: 1px solid #344650; }
+.mobile a { position: relative; min-height: 62px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding-top: 6px; color: #a3afb3; font-size: 11px; font-weight: 500; white-space: nowrap; letter-spacing: -.03em; }
+.mobile a::before { top: 0; height: 7px; transform-origin: top; }
+.mobile a:active svg { transform: translateY(1px); }
+.root a:focus-visible { outline: 2px solid #ff8557; outline-offset: -3px; }
+@media (min-width: 768px) { .desktop { display: flex; } .mobile { display: none; } }
+@media (prefers-reduced-motion: reduce) { .root * , .root *::before, .root *::after { transition: none !important; } }

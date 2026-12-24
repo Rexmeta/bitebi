@@ -1,1 +1,2 @@
 - [Dependency maintenance](dependency-maintenance.md) — npm may reuse installed versions when regenerating a lockfile; avoid concurrent Next.js build/dev output.
+- [Market analysis priorities](market-focus.md) — keep the first visit focused on defensible investor questions, not service count.

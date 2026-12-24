@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 import { getMetric } from '@/lib/metrics'
-import { getBaseUrl } from '@/lib/baseUrl'
+import { loadMetric } from '@/lib/loadMetric'
 import MetricChart from '@/app/money-tracker/[metric]/MetricChart'
 
 // Render at request-time so we don't self-fetch our own /api routes during
@@ -8,21 +8,11 @@ import MetricChart from '@/app/money-tracker/[metric]/MetricChart'
 export const metadata = { robots: { index:false, follow:false } }
 export const dynamic = 'force-dynamic'
 
-async function fetchMetricData(id: string, base: string) {
-  try {
-    const r = await fetch(`${base}/api/metric-data/${id}`, { cache: 'no-store' })
-    const j = await r.json()
-    if (!j.success) return null
-    return j.data
-  } catch { return null }
-}
-
 export default async function EmbedPage({ params }: { params: Promise<{ metric: string }> }) {
   const { metric } = await params
   const m = getMetric(metric)
   if (!m) notFound()
-  const base = await getBaseUrl()
-  const data = await fetchMetricData(m.id, base)
+  const data = await loadMetric(m).catch(()=>null)
   const history = data?.history || []
   const current = data?.current
 

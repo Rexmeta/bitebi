@@ -14,10 +14,10 @@ interface MetricSnapshot {
 const CORE_METRIC_IDS = [
   'global-liquidity',
   'stablecoin-supply',
-  'exchange-netflow',
+  'btc-price',
   'derivatives',
   'etf-flows',
-  'onchain-cohorts',
+  'defi-tvl',
 ]
 
 function fmtValue(v: any, unit: string): string {

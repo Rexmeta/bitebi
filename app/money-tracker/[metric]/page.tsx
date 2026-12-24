@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Metadata } from 'next'
 import { getMetric } from '@/lib/metrics'
-import { getBaseUrl } from '@/lib/baseUrl'
+import { loadMetric } from '@/lib/loadMetric'
 import MetricChart from './MetricChart'
 import MetricExportButtons from './MetricExportButtons'
 import RelatedNews from './RelatedNews'
@@ -28,22 +28,12 @@ export async function generateMetadata({ params }: { params: Promise<{ metric: s
   }
 }
 
-async function fetchMetricData(id: string, base: string) {
-  try {
-    const r = await fetch(`${base}/api/metric-data/${id}`, { cache: 'no-store' })
-    const j = await r.json()
-    if (!j.success) return null
-    return j.data as { current: any; history: { date: string; value: number }[]; source: string; fetchedAt:string; estimated:boolean; stale:boolean }
-  } catch { return null }
-}
-
 export default async function MetricPage({ params }: { params: Promise<{ metric: string }> }) {
   const { metric } = await params
   const m = getMetric(metric)
   if (!m) notFound()
 
-  const base = await getBaseUrl()
-  const data = await fetchMetricData(m.id, base)
+  const data = await loadMetric(m).catch(()=>null)
   const history = data?.history || []
   const last = history[history.length - 1]?.value
   const current = typeof data?.current === 'number' || typeof data?.current === 'string' ? data?.current : last

@@ -178,7 +178,7 @@ export async function GET() {
     })
     return NextResponse.json({
       success: true,
-      data: result.data,
+      data: { ...result.data, currentBtcPrice: result.data.btcPriceHistory?.at(-1)?.price ?? null, currentTvl: result.data.currentTvl || null },
       cached: result.fromCache,
       cacheSource: result.source,
       cacheAgeMs: result.age,

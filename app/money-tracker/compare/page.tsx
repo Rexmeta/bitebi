@@ -18,9 +18,9 @@ export default function ComparePage() {
           <span className="text-gray-200">비교 차트</span>
         </nav>
         <header className="mb-6">
-          <h1 className="text-2xl md:text-3xl font-bold mb-2">📊 비교 차트</h1>
+          <h1 className="text-2xl md:text-3xl font-bold mb-2">지표 비교</h1>
           <p className="text-sm text-gray-300 max-w-3xl">
-            두 개의 지표를 좌/우 축에 올려 추세를 비교하고, 피어슨 상관계수와 ±30일 리드-래그(최대 상관 시점)를 자동 계산합니다.
+            궁금한 조합을 선택하세요. 같은 날짜의 지표를 비교하고, 앞뒤 30일 안에서 상관계수가 가장 높은 시차를 찾습니다.
             URL이 자동으로 갱신되어 그대로 공유할 수 있습니다.
           </p>
         </header>

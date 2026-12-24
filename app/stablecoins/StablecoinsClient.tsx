@@ -101,6 +101,10 @@ export default function StablecoinsPage() {
   }
 
   const totalCirculation = stablecoins.reduce((sum, c) => sum + c.circulation, 0)
+  const matched = stablecoins.flatMap(c=>typeof c.circulation_change_24h==='number' && Number.isFinite(c.circulation_change_24h) ? [{symbol:c.symbol,delta:c.circulation_change_24h}] : []).sort((a,b)=>b.delta-a.delta)
+  const net = matched.reduce((sum,c)=>sum+c.delta,0)
+  const rise = matched.find(c=>c.delta>0)
+  const fall = matched.slice().reverse().find(c=>c.delta<0)
   const usdt=stablecoins.find(c=>c.symbol==="USDT")
 
   const chartOptions = {
@@ -151,20 +155,28 @@ export default function StablecoinsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-yellow-400">스테이블코인 시장 현황</h1>
+          <h1 className="text-2xl font-bold text-teal-300">스테이블코인 시장 현황</h1>
           <p className="text-gray-400 text-sm mt-1">DefiLlama · 상위 {stablecoins.length}종 기준 · 수집 {collected(stablecoins[0].last_updated)}</p>
         </div>
         <button
           onClick={() => setShowCompare(!showCompare)}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${showCompare ? 'bg-yellow-400 text-black' : 'bg-[#21262d] text-yellow-400 border border-yellow-400/30 hover:bg-yellow-400/10'}`}
+          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${showCompare ? 'bg-teal-300 text-black' : 'bg-[#21262d] text-teal-300 border border-teal-300/30 hover:bg-teal-300/10'}`}
         >
           {showCompare ? '비교 닫기' : '코인 비교'}
         </button>
       </div>
 
+      <section className="rounded-xl border border-teal-900 bg-[#102526] p-5 space-y-3">
+        <h2 className="text-xl font-bold break-keep">{matched.length ? `24시간 공급 ${net===0?'보합':`${formatLargeNumber(Math.abs(net))} ${net>0?'증가':'감소'}`}` : '전일 공급 자료 부족'}</h2>
+        <p className="text-sm text-gray-300">전일과 비교 가능한 {matched.length}종 기준 · 상위 종목만 집계하므로 전체 시장과 다를 수 있습니다.</p>
+        <div className="flex flex-wrap gap-3">
+          {[rise,fall].map(c=>c && <button key={c.symbol} onClick={()=>{setSearchTerm(c.symbol); document.getElementById('stable-filter')?.scrollIntoView({block:'center'})}} className="px-3 py-2 bg-black/20 rounded-lg text-sm hover:bg-black/40">최대 {c.delta>0?'증가':'감소'} · {c.symbol} {c.delta>0?'+':'−'}{formatLargeNumber(Math.abs(c.delta))} →</button>)}
+          <Link className="px-3 py-2 text-teal-300 text-sm" href="/money-tracker#chains">체인별 증감 보기 →</Link>
+        </div>
+      </section>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-4">
         <div className="bg-[#161b22] rounded-xl p-3 sm:p-4 border border-[#30363d]">
-          <p className="text-gray-400 text-[10px] sm:text-xs">총 유통량</p>
+          <p className="text-gray-400 text-[10px] sm:text-xs">상위 종목 유통량</p>
           <p className="text-base sm:text-xl font-bold text-white mt-1">{formatLargeNumber(totalCirculation)}</p>
         </div>
         <div className="bg-[#161b22] rounded-xl p-3 sm:p-4 border border-[#30363d]">
@@ -176,7 +188,7 @@ export default function StablecoinsPage() {
           <p className="text-base sm:text-xl font-bold text-white mt-1">{stablecoins.length}개</p>
         </div>
         <div className="bg-[#161b22] rounded-xl p-3 sm:p-4 border border-[#30363d]">
-          <p className="text-gray-400 text-[10px] sm:text-xs">USDT 점유율</p>
+          <p className="text-gray-400 text-[10px] sm:text-xs">상위 종목 내 USDT</p>
           <p className="text-base sm:text-xl font-bold text-white mt-1">
             {usdt ? `${(usdt.circulation/totalCirculation*100).toFixed(1)}%` : '—'}
           </p>
@@ -185,7 +197,7 @@ export default function StablecoinsPage() {
 
       {showCompare && coinA && coinB && (
         <div className="bg-[#161b22] rounded-xl p-4 sm:p-6 border border-[#30363d]">
-          <h2 className="text-base sm:text-lg font-bold text-yellow-400 mb-4">스테이블코인 비교</h2>
+          <h2 className="text-base sm:text-lg font-bold text-teal-300 mb-4">스테이블코인 비교</h2>
           <div className="flex gap-2 sm:gap-4 mb-4 sm:mb-6">
             <select value={compareCoins[0]} onChange={e => setCompareCoins([e.target.value, compareCoins[1]])} className="bg-[#0d1117] border border-[#30363d] text-white rounded-lg px-3 py-2 text-sm">
               {stablecoins.map(c => <option key={c.symbol} value={c.symbol}>{c.symbol}</option>)}
@@ -258,7 +270,7 @@ export default function StablecoinsPage() {
             <input
               type="text"
               placeholder="코인 검색..."
-              value={searchTerm}
+              id="stable-filter" value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
               className="min-w-0 flex-1 px-3 py-2 bg-[#0d1117] border border-[#30363d] rounded text-sm"
             />
@@ -301,7 +313,7 @@ export default function StablecoinsPage() {
                             {coin.symbol.slice(0, 2)}
                           </div>
                           <div>
-                            <Link href={`/stablecoins/${coin.symbol.toLowerCase()}`} className="text-sm font-medium text-white hover:text-yellow-400" onClick={e => e.stopPropagation()}>
+                            <Link href={`/stablecoins/${coin.symbol.toLowerCase()}`} className="text-sm font-medium text-white hover:text-teal-300" onClick={e => e.stopPropagation()}>
                               {coin.name}
                             </Link>
                             <p className="text-xs text-gray-500">{coin.symbol}</p>
@@ -312,7 +324,7 @@ export default function StablecoinsPage() {
                       <td className="text-right px-4 text-sm">{change(coin.circulation_percent_change_24h)}</td>
                       <td className="hidden sm:table-cell text-right px-4">{price(coin.price)}</td>
                       <td className="hidden sm:table-cell text-right">{change(coin.circulation_percent_change_7d)}</td>
-                      <td className="px-4 py-4 text-right text-sm text-yellow-400">
+                      <td className="px-4 py-4 text-right text-sm text-teal-300">
                         {totalCirculation > 0 ? (coin.circulation / totalCirculation * 100).toFixed(1) : '-'}%
                       </td>
                       <td className="px-4 py-4 text-center text-gray-400 text-xs hidden sm:table-cell">
@@ -324,7 +336,7 @@ export default function StablecoinsPage() {
                         <td colSpan={7} className="px-4 py-4 bg-[#0d1117]">
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                              <h4 className="text-yellow-400 font-medium text-sm mb-2">{coin.name} 소개</h4>
+                              <h4 className="text-teal-300 font-medium text-sm mb-2">{coin.name} 소개</h4>
                               <p className="text-gray-400 text-sm leading-relaxed">
                                 {COIN_DESCRIPTIONS[coin.symbol] || `${coin.name}(${coin.symbol})은 미국 달러에 페깅된 스테이블코인입니다.`}
                               </p>
@@ -342,7 +354,7 @@ export default function StablecoinsPage() {
                               <p>30일 공급 변화 {change(coin.circulation_percent_change_30d)}</p>
                               <Link
                                 href={`/stablecoins/${coin.symbol.toLowerCase()}`}
-                                className="block text-center py-2 bg-yellow-400 text-black rounded-lg text-sm font-medium hover:bg-yellow-300 transition-colors"
+                                className="block text-center py-2 bg-teal-300 text-black rounded-lg text-sm font-medium hover:bg-yellow-300 transition-colors"
                               >
                                 {coin.symbol} 상세 분석 보기
                               </Link>
@@ -361,7 +373,7 @@ export default function StablecoinsPage() {
 
       <AdBanner ready={stablecoins.length >= 5} />
       <div className="bg-[#161b22] rounded-xl p-6 border border-[#30363d]">
-        <h2 className="text-lg font-bold text-yellow-400 mb-2">공급량과 점유율 해석</h2>
+        <h2 className="text-lg font-bold text-teal-300 mb-2">공급량과 점유율 해석</h2>
         <p className="text-gray-400 text-sm leading-relaxed">
           추적 대상의 합산 유통량은 {formatLargeNumber(totalCirculation)}입니다. 점유율은 검색 결과가 아니라 추적 대상 전체를 기준으로 합니다. 공급량이 늘어도 다른 코인이 더 빠르게 증가하면 점유율은 낮아질 수 있습니다.
         </p>
@@ -369,7 +381,7 @@ export default function StablecoinsPage() {
 
       {relatedNews.length > 0 && (
         <div>
-          <h2 className="text-lg font-bold text-yellow-400 mb-4">스테이블코인 관련 뉴스</h2>
+          <h2 className="text-lg font-bold text-teal-300 mb-4">스테이블코인 관련 뉴스</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {relatedNews.map((article, i) => (
               <a
@@ -377,7 +389,7 @@ export default function StablecoinsPage() {
                 href={article.link}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="bg-[#161b22] rounded-xl p-4 border border-[#30363d] hover:border-yellow-400/30 transition-colors block"
+                className="bg-[#161b22] rounded-xl p-4 border border-[#30363d] hover:border-teal-300/30 transition-colors block"
               >
                 <h3 className="text-sm font-medium text-white line-clamp-2 mb-2">{article.title}</h3>
                 {article.contentSnippet && (

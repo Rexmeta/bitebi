@@ -141,7 +141,7 @@ export default function FearGreedPage() {
 
   const relatedLinks = getRelatedLinks('/fear-greed', [
     { href: '/', title: '시장 요약', description: '실시간 암호화폐 시세 및 시장 개요', icon: '📊' },
-    { href: '/trending', title: '트렌딩', description: '지금 뜨는 암호화폐 소식', icon: '🔥' },
+    { href: '/money-tracker/korea', title: '한국 시장', description: '원화 시장의 상승 폭 확인', icon: 'KR' },
   ])
 
   return (

@@ -23,10 +23,10 @@ export default function KoreaPage() {
           <span className="text-gray-200">Korea Pulse</span>
         </nav>
         <header className="mb-6">
-          <h1 className="text-2xl md:text-3xl font-bold mb-2">🇰🇷 Korea Pulse</h1>
+          <h1 className="text-2xl md:text-3xl font-bold mb-2">한국 시장</h1>
           <p className="text-sm text-gray-300 max-w-3xl">
             김치프리미엄, 업비트·빗썸 24시간 거래대금/점유율, KRW 마켓 상승률 상위 코인을 한 화면에 모았습니다.
-            한국 시장 수급의 단기 과열/이완을 빠르게 진단하기 위한 섹션입니다.
+            가격 차이가 시장 전반의 상승과 함께 나타나는지 확인하세요.
           </p>
         </header>
         <KoreaPulse />

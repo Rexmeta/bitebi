@@ -147,7 +147,7 @@ export default function Watchlist() {
         try {
           const r = await fetch(`/api/metric-data/${w.metricId}`)
           const j = await r.json()
-          if (!j.success) continue
+          if (!j.success || j.data?.current == null || j.data.stale) continue
           const cur = Number(j.data.current)
           if (!isFinite(cur)) continue
           const breach =
@@ -199,7 +199,7 @@ export default function Watchlist() {
         <div className="space-y-2">
           {items.map(w => {
             const m = metrics.find(x => x.id === w.metricId)
-            if (!m) return null
+            if (!m) return <div key={w.metricId} className="flex justify-between text-sm text-gray-400">제공 종료 · {w.metricId}<button onClick={()=>removeItem(w.metricId)}>목록에서 삭제</button></div>
             return (
               <div key={w.metricId} className="bg-[#0d1117] border border-[#21262d] rounded-lg p-3 flex items-center gap-2">
                 <Link href={`/money-tracker/${m.id}`} className="flex-1 text-sm text-white hover:text-blue-300">

@@ -1,11 +1,6 @@
 import MoneyTrackerClient from './MoneyTrackerClient'
-import AiSummary from '../components/AiSummary'
 
-// Rebuild the server-rendered summary at most every 5 minutes.
-export const revalidate = 300
-
+export const metadata = { title: '자금 흐름 · 체인별 공급과 유사 국면' }
 export default function MoneyTrackerPage() {
-  return (
-    <MoneyTrackerClient aiSummary={<AiSummary variant="money-tracker" />} />
-  )
+  return <MoneyTrackerClient />
 }

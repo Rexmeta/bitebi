@@ -1,364 +1,330 @@
 'use client'
+
 import Link from 'next/link'
-import Image from 'next/image'
-import { Fragment, useEffect, useState, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { analyzeFlow, parityLevel } from '@/lib/flowLens'
 import AdBanner from './components/AdBanner'
+import { focusFonts } from './components/focusFonts'
 import { HomeJsonLd } from './components/JsonLd'
-import LoadingSpinner from './components/common/LoadingSpinner'
-import ErrorMessage from './components/common/ErrorMessage'
-import EmptyState from './components/common/EmptyState'
-import MarketSummaryCard from './components/MarketSummaryCard'
-import ShareButtons from './components/ShareButtons'
-import type { Coin, UnifiedFeedItem } from './types'
+import type { DefiStatsData, StablecoinData } from './money-tracker/hooks/useMoneyTrackerData'
+import styles from './FocusHome.module.css'
 
-function timeAgo(dateString: string): string {
-  const now = new Date()
-  const then = new Date(dateString)
-  const diff = Math.floor((now.getTime() - then.getTime()) / 1000)
+type Period = 7 | 30 | 90
+type Korea = {
+  kimchiPremium?: { value: number | null; upbitKrw: number | null; coinbaseUsd: number | null; usdKrw: number | null } | null
+  marketShare?: { upbit: number | null; bithumb: number | null } | null
+  lastUpdated?: string
+}
+type Source<T> = { state: 'loading' | 'ok' | 'error'; data: T | null; stale: boolean }
+type Analysis = ReturnType<typeof analyzeFlow>
 
-  if (diff < 60) return `${diff}초 전`
-  if (diff < 3600) return `${Math.floor(diff / 60)}분 전`
-  if (diff < 86400) return `${Math.floor(diff / 3600)}시간 전`
-  return `${Math.floor(diff / 86400)}일 전`
+const periods: Period[] = [7, 30, 90]
+const amounts = [1_000_000, 10_000_000, 100_000_000]
+const rowCopy = {
+  supply: { name: '스테이블코인', note: '달러 가치에 맞춘 코인의 총량', href: '/money-tracker/stablecoin-supply' },
+  tvl: { name: 'DeFi 예치액', note: '탈중앙 금융에 맡긴 자산 가치', href: '/money-tracker/defi-tvl' },
+  btc: { name: '비트코인 가격', note: '시장이 매긴 달러 가격', href: '/money-tracker/btc-price' },
 }
 
-// ── 트렌드 아이콘 ─────────────────────────────────────────────
-function detectTrendIcon(title: string): string {
-  const lower = title.toLowerCase()
-  if (/surge|soar|pump|record|rally|jump/.test(lower)) return '🚀'
-  if (/drop|crash|plummet|dump|fall/.test(lower)) return '🔻'
-  if (/hack|exploit|security|breach/.test(lower)) return '⚠️'
-  if (/regulation|sec|ban|law/.test(lower)) return '⚖️'
-  if (/bullish/.test(lower)) return '🐂'
-  if (/bearish/.test(lower)) return '🐻'
-  return ''
+const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
+const signed = (value: number, digits = 2) => {
+  const text = Math.abs(value).toFixed(digits)
+  return `${Number(text) === 0 ? '' : value > 0 ? '+' : '−'}${text}%`
+}
+const direction = (value: number) => Math.sign(Number(value.toFixed(2)))
+const day = (iso: string) => `${Number(iso.slice(5, 7))}월 ${Number(iso.slice(8, 10))}일`
+const won = (value: number) => `${Math.round(value).toLocaleString('ko-KR')}원`
+const amountLabel = (value: number) => value === 100_000_000 ? '1억원' : `${(value / 10_000).toLocaleString('ko-KR')}만원`
+const usd = (value: number, btc = false) => btc
+  ? `$${value.toLocaleString('en-US', { maximumFractionDigits: 0 })}`
+  : `${(value / 100_000_000).toLocaleString('ko-KR', { maximumFractionDigits: 0 })}억 달러`
+
+function niceLimit(value: number) {
+  return [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find(step => step >= value) ?? Math.ceil(value / 1000) * 1000
 }
 
-const BADGE_CLASSES: Record<string, string> = {
-  yellow: 'bg-yellow-400/20 text-yellow-300 border border-yellow-400/30',
-  blue:   'bg-blue-500/20 text-blue-300 border border-blue-500/30',
-  green:  'bg-green-500/20 text-green-300 border border-green-500/30',
-  purple: 'bg-purple-500/20 text-purple-300 border border-purple-500/30',
-  orange: 'bg-orange-500/20 text-orange-300 border border-orange-500/30',
+function plainVerdict(analysis: Analysis) {
+  const [s, t, b] = analysis.rows.map(row => row.change)
+  if (!analysis.history || s === null || t === null || b === null) return null
+  const supply = direction(s), deposits = direction(t), price = direction(b)
+  const first = `스테이블코인 공급 ${supply>0?'증가':supply<0?'감소':'보합'}`
+  const second = price > 0 ? '비트코인 상승' : price < 0 ? '비트코인 하락' : '비트코인 보합'
+  const money = `달러 연동 스테이블코인 공급 변화율은 ${signed(s)}, DeFi 예치액 변화율은 ${signed(t)}입니다.`
+  const use = deposits < 0 ? '예치액 감소에는 자산 가격 하락도 반영됩니다.' : '예치액은 자산 가격에 따라서도 변합니다.'
+  const caution = supply <= 0 && price > 0 ? '가격 상승을 새 달러 유입의 결과로 보기는 어렵습니다.'
+    : supply > 0 && price <= 0 ? '늘어난 달러가 아직 비트코인 가격 상승으로 이어지지는 않았습니다.'
+      : supply > 0 ? '자금과 가격이 같은 방향입니다. 다만 하나가 다른 하나의 원인이라는 뜻은 아닙니다.'
+        : '새 자금이 시장을 떠받친다는 신호는 아직 보이지 않습니다.'
+  return { first, second, body: `${money} ${use} ${caution}` }
 }
 
-// ── 통합 피드 뉴스 카드 ─────────────────────────────────────
-function HomeFeedCard({ item }: { item: UnifiedFeedItem }) {
-  const isAi = item.contentType !== 'rss'
-  const trendIcon = isAi ? (item.emoji ?? '') : detectTrendIcon(item.title)
-  const badgeClass = BADGE_CLASSES[item.badgeColor ?? 'blue']
-
-  const cardBg: Record<string, string> = {
-    'daily-report':  'bg-gradient-to-r from-yellow-900/20 to-[#161b22] border-yellow-500/30',
-    'brief':         'bg-gradient-to-r from-orange-900/20 to-[#161b22] border-orange-500/30',
-    'topic':         'bg-gradient-to-r from-purple-900/20 to-[#161b22] border-purple-500/30',
-    'glossary':      'bg-gradient-to-r from-green-900/20 to-[#161b22] border-green-500/30',
-    'coin-analysis': 'bg-gradient-to-r from-blue-900/20 to-[#161b22] border-blue-500/30',
-    'rss':           'bg-[#161b22] border-[#2d333b]',
-  }
-  const bg = cardBg[item.contentType] ?? cardBg.rss
-
-  const inner = (
-    <div className={`p-3 rounded-lg border transition-all hover:brightness-110 ${bg}`}>
-      <div className="flex items-start gap-2">
-        <div className="flex-1 min-w-0">
-          <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
-            {item.badgeLabel && (
-              <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${badgeClass}`}>
-                {isAi ? '🤖 ' : ''}{item.badgeLabel}
-              </span>
-            )}
-            <span className="text-[10px] text-gray-500 ml-auto shrink-0">{timeAgo(item.pubDate)}</span>
-          </div>
-          <h3 className="text-sm font-medium text-white leading-snug line-clamp-2">
-            {trendIcon && <span className="mr-1">{trendIcon}</span>}{item.title}
-          </h3>
-          {item.snippet && (
-            <p className="text-xs text-gray-400 mt-1 line-clamp-1">{item.snippet}</p>
-          )}
-          <p className="text-[10px] text-gray-500 mt-1">{item.source}</p>
-        </div>
-        {isAi && <span className="text-xl shrink-0 mt-0.5 opacity-50">{item.emoji ?? '🤖'}</span>}
-      </div>
+function Scale({ limit }: { limit: number }) {
+  return (
+    <div className={styles.scale} aria-hidden="true">
+      <svg viewBox="0 0 100 10" preserveAspectRatio="none">
+        <path d={Array.from({ length: 41 }, (_, i) => `M${i * 2.5} 10V${i % 10 === 0 ? 0 : i % 5 === 0 ? 4 : 7}`).join('')} vectorEffect="non-scaling-stroke" />
+      </svg>
+      {[-1, -.5, 0, .5, 1].map(step => (
+        <span key={step} style={{ left: `${50 + step * 50}%` }}>{step > 0 ? '+' : step < 0 ? '−' : ''}{Math.abs(step * limit)}%</span>
+      ))}
     </div>
   )
-
-  if (!item.isExternal) return <Link href={item.link}>{inner}</Link>
-  // RSS 기사는 내부 상세 페이지로 → 사이트 체류 시간 향상
-  const detailHref = `/news/${encodeURIComponent(item.title.slice(0, 80).replace(/\s+/g, '-').replace(/[^a-zA-Z0-9가-힣\-]/g, '').toLowerCase())}?url=${encodeURIComponent(item.link)}`
-  return <Link href={detailHref} className="block">{inner}</Link>
 }
 
-// ── 핀 카드 (오늘 AI 리포트 / 브리핑) ──────────────────────
-function HomePinnedCard({ item }: { item: UnifiedFeedItem }) {
-  const isReport = item.contentType === 'daily-report'
-  const gradient = isReport
-    ? 'from-yellow-500/80 to-orange-500/80 hover:from-yellow-500 hover:to-orange-500'
-    : 'from-orange-500/80 to-red-500/80 hover:from-orange-500 hover:to-red-500'
+function FlowInstrument({ analysis }: { analysis: Analysis }) {
+  const [cursor, setCursor] = useState<number | null>(null)
+  const dates = analysis.rows.find(row => row.series.length)?.series ?? []
+  const last = Math.max(0, dates.length - 1)
+  const index = Math.min(cursor ?? last, last)
+  const paths = analysis.rows.map(row => row.start === null ? [] : row.series.map(point => (point.value / row.start! - 1) * 100))
+  const limit = niceLimit(Math.max(1, ...paths.flat().map(Math.abs)))
+  const current = dates[index]?.date
+
   return (
-    <Link href={item.link} className="block">
-      <div className={`bg-gradient-to-r ${gradient} rounded-lg p-3 transition-all`}>
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex-1 min-w-0">
-            <div className="text-[10px] font-bold text-black/70 uppercase mb-0.5">
-              {isReport ? '📊 AI 분석 리포트' : '⚡ 오늘의 브리핑'}
-              <span className="ml-1.5 bg-black/20 text-black px-1.5 py-0.5 rounded-full text-[9px]">NEW</span>
-            </div>
-            <h3 className="text-black font-bold text-sm leading-snug line-clamp-2">{item.title}</h3>
-            <p className="text-black/60 text-[10px] mt-0.5">{item.source} · {timeAgo(item.pubDate)}</p>
+    <div className={styles.instrument}>
+      <div className={styles.scaleRow}>
+        <span>기간 첫날 대비</span>
+        <Scale limit={limit} />
+        <span />
+      </div>
+      {analysis.rows.map((row, rowIndex) => {
+        const copy = rowCopy[row.key]
+        const path = paths[rowIndex]
+        const value = path[index]
+        const ready = isNumber(value)
+        const quote = row.series[index]?.value
+        return (
+          <Link href={copy.href} className={`${styles.track} ${row.key === 'btc' ? styles.price : ''}`} key={row.key}>
+            <span className={styles.trackName}><strong>{copy.name}</strong><small>{copy.note}</small></span>
+            <span className={styles.rail} aria-hidden="true">
+              <i className={styles.zero} />
+              {ready && <>
+                <svg viewBox="0 0 100 10" preserveAspectRatio="none">
+                  <path d={path.slice(0, index + 1).map(v => `M${50 + v / limit * 50} 1V9`).join('')} vectorEffect="non-scaling-stroke" />
+                </svg>
+                <i className={styles.bar} style={{ transform: `scaleX(${value / limit})` }} />
+                <i className={styles.marker} style={{ transform: `translateX(${value / limit * 50}%)` }} />
+              </>}
+            </span>
+            <span className={styles.reading}>
+              <b>{ready ? signed(value) : '자료 부족'}</b>
+              <small>{isNumber(quote) ? usd(quote, row.key === 'btc') : '현재 값 없음'}</small>
+            </span>
+          </Link>
+        )
+      })}
+      {last > 0 && current && (
+        <div className={styles.scrubber}>
+          <label htmlFor="flow-day">날짜를 밀어 변화를 따라가세요</label>
+          <div>
+            <input id="flow-day" type="range" min={0} max={last} value={index}
+              aria-valuetext={day(current)}
+              onChange={event => setCursor(Number(event.target.value))} />
+            <p aria-hidden="true"><span>{day(dates[0].date)}</span><span>{day(dates[last].date)}</span></p>
           </div>
-          <span className="text-2xl shrink-0">{item.emoji ?? '🤖'}</span>
+          <output htmlFor="flow-day">{day(current)}</output>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function KoreaGauge({ source, retry }: { source: Source<Korea>; retry: () => void }) {
+  const [amount, setAmount] = useState(amounts[1])
+  if (source.state === 'loading') return <div className={styles.koreaLoading} role="status"><span className="sr-only">국내 가격을 불러오는 중</span><i /><i /></div>
+  const quote = source.data?.kimchiPremium
+  const premium = quote?.value
+  if (!quote || !isNumber(premium) || !isNumber(quote.upbitKrw) || !isNumber(quote.coinbaseUsd) || !isNumber(quote.usdKrw)
+    || quote.upbitKrw <= 0 || quote.coinbaseUsd <= 0 || quote.usdKrw <= 0) {
+    return (
+      <div className={styles.empty}>
+        <h3>국내외 가격 차이를 잴 수 없습니다</h3>
+        <p>국내 가격, 해외 가격, 환율이 모두 있어야 비교할 수 있습니다. 하나라도 비면 0%로 표시하지 않습니다.</p>
+        <button type="button" onClick={retry}>다시 불러오기</button>
+      </div>
+    )
+  }
+  const foreign = quote.coinbaseUsd * quote.usdKrw
+  const limit = niceLimit(Math.max(5, Math.abs(premium)))
+  const difference = amount - amount / (1 + premium / 100)
+  const dir = direction(premium)
+  const upbit = source.data?.marketShare?.upbit
+  const bithumb = source.data?.marketShare?.bithumb
+  const hasShare = isNumber(upbit) && isNumber(bithumb) && upbit > 0 && bithumb > 0
+  const from = Math.min(50, 50 + premium / limit * 50)
+
+  return (
+    <div>
+      <p className={styles.koreaVerdict}>
+        {dir === 0 ? '한국과 해외 가격이 거의 같습니다' : <>한국에서 <em>{Math.abs(premium).toFixed(2)}%</em> {dir > 0 ? '더 비쌉니다' : '더 쌉니다'}</>}
+      </p>
+      <div className={styles.caliper} role="img" aria-label={`해외 가격을 0으로 볼 때 한국 가격은 ${signed(premium)}`}>
+        <Scale limit={limit} />
+        <div className={styles.beam}>
+          <i className={styles.gap} style={{ left: `${from}%`, width: `${Math.abs(premium) / limit * 50}%` }} />
+          <i className={styles.fixedJaw} />
+          <i className={styles.jaw} style={{ transform: `translateX(${premium / limit * 50}%)` }} />
+        </div>
+        <div className={styles.quotes} aria-hidden="true">
+          <p><small>해외 가격, 원화 환산</small><b>{won(foreign)}</b></p>
+          <p><small>업비트 가격</small><b>{won(quote.upbitKrw)}</b></p>
         </div>
       </div>
-    </Link>
+      <div className={styles.cost}>
+        <fieldset>
+          <legend>한국에서 살 금액</legend>
+          {amounts.map(value => (
+            <button type="button" key={value} aria-pressed={amount === value} onClick={() => setAmount(value)}>{amountLabel(value)}</button>
+          ))}
+        </fieldset>
+        <p aria-live="polite">같은 수량을 해외 가격으로 계산하면 <strong>{won(Math.abs(difference))}</strong> {difference >= 0 ? '적게' : '더'} 듭니다. 수수료와 송금 비용은 뺀 값입니다.</p>
+      </div>
+      {hasShare && <p className={styles.share}>국내 두 거래소의 하루 거래액 중 업비트 {upbit.toFixed(1)}%, 빗썸 {bithumb.toFixed(1)}%</p>}
+    </div>
+  )
+}
+
+function History({ analysis }: { analysis: Analysis }) {
+  const record = analysis.history?.find(item => item.horizon === 30 && item.similar.stats)
+    ?? analysis.history?.find(item => item.similar.stats)
+  const stats = record?.similar.stats
+  if (!record || !stats) return <p className={styles.quiet}>공급과 예치 자금이 지금과 같은 방향이던 과거 사례가 3번 미만입니다. 비교는 보류합니다.</p>
+  const limit = niceLimit(Math.max(Math.abs(stats.min), Math.abs(stats.max), 1))
+  const at = (value: number) => 50 + value / limit * 50
+  return (
+    <>
+      <p className={styles.bigNumber}>{signed(stats.median, 1)}</p>
+      <p>공급과 예치 자금이 지금과 같은 방향이던 {record.similar.count}번, {record.horizon}일 뒤 비트코인 수익률의 가운데 값입니다.</p>
+      <div className={styles.range} role="img" aria-label={`최저 ${signed(stats.min, 1)}, 최고 ${signed(stats.max, 1)}`}>
+        <i style={{ left: `${at(stats.min)}%`, width: `${at(stats.max) - at(stats.min)}%` }} />
+        <b style={{ left: `${at(stats.median)}%` }} />
+      </div>
+      <p className={styles.rangeText}><span>최저 {signed(stats.min, 1)}</span><span>최고 {signed(stats.max, 1)}</span></p>
+      <p className={styles.quiet}>표본이 적고 결과 폭이 넓습니다. 예측값이 아닙니다.</p>
+    </>
   )
 }
 
 export default function HomePage() {
-  const [summaryReady,setSummaryReady]=useState(false)
-  const [coins, setCoins] = useState<Coin[]>([])
-  const [feedItems, setFeedItems] = useState<UnifiedFeedItem[]>([])
-  const [search, setSearch] = useState('')
-  const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null)
-  const [sortBy, setSortBy] = useState<'rank' | 'price' | 'change' | 'marketCap'>('rank')
-  const [isLoading, setIsLoading] = useState({ coins: true, articles: true })
-  const [error, setError] = useState({ coins: null as string | null, articles: null as string | null })
+  const [period, setPeriod] = useState<Period>(30)
+  const [attempt, setAttempt] = useState(0)
+  const [stable, setStable] = useState<Source<StablecoinData>>({ state: 'loading', data: null, stale: false })
+  const [defi, setDefi] = useState<Source<DefiStatsData>>({ state: 'loading', data: null, stale: false })
+  const [korea, setKorea] = useState<Source<Korea>>({ state: 'loading', data: null, stale: false })
 
   useEffect(() => {
     const controller = new AbortController()
-    const timeoutId = setTimeout(() => controller.abort(), 30000)
-
-    fetch('/api/coin-market', { signal: controller.signal })
-      .then(res => {
-        if (!res.ok) throw new Error(`코인 데이터를 가져오는데 실패했습니다 (${res.status})`)
-        return res.json()
-      })
-      .then(data => {
-        setCoins(data)
-        setIsLoading(prev => ({ ...prev, coins: false }))
-        clearTimeout(timeoutId)
-      })
-      .catch(err => {
-        if (err.name === 'AbortError') return
-        setError(prev => ({ ...prev, coins: err.message || '데이터를 불러올 수 없습니다' }))
-        setIsLoading(prev => ({ ...prev, coins: false }))
-        clearTimeout(timeoutId)
-      })
-
-    // 통합 피드(RSS + AI 자체 콘텐츠) 호출 - 홈에서는 4개 RSS마다 AI 1개 비율
-    fetch('/api/unified-news?rssPerAi=4')
-      .then(res => {
-        if (!res.ok) throw new Error(`뉴스 데이터를 가져오는데 실패했습니다 (${res.status})`)
-        return res.json()
-      })
-      .then(data => {
-        if (data.success) {
-          setFeedItems(data.items ?? [])
-        } else {
-          throw new Error(data.error || '뉴스 데이터를 가져오는데 실패했습니다')
+    let live = true
+    const timer = setTimeout(() => controller.abort(), 30_000)
+    async function load<T>(url: string, set: (value: Source<T>) => void) {
+      set({ state: 'loading', data: null, stale: false })
+      try {
+        const response = await fetch(url, { signal: controller.signal })
+        let body = await response.json()
+        // SWR serves the previous snapshot immediately while refreshing in the background.
+        for (const delay of [1800, 4000, 8000]) {
+          if (!live || !body.stale || !body.revalidating) break
+          await new Promise(resolve=>setTimeout(resolve,delay))
+          if (!live || controller.signal.aborted) break
+          try {
+            const fresh = await fetch(url, {signal:controller.signal,cache:'no-store'})
+            if (!fresh.ok) break
+            body = await fresh.json()
+          } catch { break }
         }
-        setIsLoading(prev => ({ ...prev, articles: false }))
-      })
-      .catch(err => {
-        if (err.name === 'AbortError') return
-        setError(prev => ({ ...prev, articles: err.message || '뉴스를 불러올 수 없습니다' }))
-        setIsLoading(prev => ({ ...prev, articles: false }))
-      })
-
-    return () => {
-      clearTimeout(timeoutId)
-      controller.abort()
-    }
-  }, [])
-
-  // 고정 카드 (오늘의 AI 리포트/브리핑)
-  const pinnedItems = useMemo(() => feedItems.filter(i => i.pinned), [feedItems])
-  // 일반 피드 (홈에서는 20개로 제한)
-  const feedList = useMemo(() => feedItems.filter(i => !i.pinned).slice(0, 20), [feedItems])
-  const aiCount = useMemo(() => feedItems.filter(i => i.contentType !== 'rss').length, [feedItems])
-
-  const sortedCoins = [...coins]
-    .filter(coin => coin.name.toLowerCase().includes(search.toLowerCase()))
-    .sort((a, b) => {
-      switch (sortBy) {
-        case 'price': return b.current_price - a.current_price
-        case 'change': return b.price_change_percentage_24h - a.price_change_percentage_24h
-        case 'marketCap': return b.market_cap - a.market_cap
-        default: return a.market_cap_rank - b.market_cap_rank
+        // The stablecoin endpoint returns its payload at the top level.
+        const data = body.data ?? body
+        if (!response.ok || body.success === false || body.error || !data) throw new Error('Unavailable')
+        const stale = Boolean(body.stale ?? data.stale)
+        if (live) set({ state: 'ok', data: { ...data, stale }, stale })
+      } catch {
+        if (live) set({ state: 'error', data: null, stale: false })
       }
-    })
+    }
+    void Promise.all([
+      load<StablecoinData>('/api/stablecoins', setStable),
+      load<DefiStatsData>('/api/defi-stats', setDefi),
+      load<Korea>('/api/korea', setKorea),
+    ]).finally(() => clearTimeout(timer))
+    return () => { live = false; clearTimeout(timer); controller.abort() }
+  }, [attempt])
 
-  function handleCoinSelect(nameOrSymbol: string) {
-    const coin = coins.find(
-      c => c.name.toLowerCase() === nameOrSymbol.toLowerCase() ||
-        c.symbol.toLowerCase() === nameOrSymbol.toLowerCase()
-    )
-    if (coin) setSelectedSymbol(`${coin.symbol.toUpperCase()}USDT`)
-  }
+  const loading = stable.state === 'loading' || defi.state === 'loading'
+  const analysis = useMemo(() => loading ? null : analyzeFlow(stable.data, defi.data, period), [loading, stable.data, defi.data, period])
+  const verdict = analysis && plainVerdict(analysis)
+  const retry = () => setAttempt(value => value + 1)
+  const target = analysis?.scenario ? parityLevel(analysis.scenario, 0).target : null
+  const koreaTime = korea.data?.lastUpdated ? new Date(korea.data.lastUpdated) : null
 
   return (
-    <>
+    <div className={`${focusFonts} ${styles.page}`}>
       <HomeJsonLd />
-      <div className="text-white">
-        <div className="flex flex-wrap gap-2 items-center justify-between mb-4">
-          <h1 className="text-lg font-semibold text-yellow-400">암호화폐 뉴스 및 시장 분석</h1>
-          <ShareButtons title="Bitebi - 암호화폐 뉴스 및 시장 분석" />
+      <section aria-labelledby="diagnosis-title">
+        <div className={styles.topline}>
+          <h1 id="diagnosis-title">오늘의 시장 진단</h1>
+          <fieldset className={styles.periods}>
+            <legend className="sr-only">진단 기간</legend>
+            <i aria-hidden="true" style={{ transform: `translateX(${periods.indexOf(period) * 100}%)` }} />
+            {periods.map(value => <button type="button" key={value} aria-pressed={period === value} onClick={() => setPeriod(value)}>{value}일</button>)}
+          </fieldset>
         </div>
 
-        <MarketSummaryCard onReady={setSummaryReady} />
-        <nav aria-label="시장 바로가기" className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-6">
-          {[["/money-tracker","핵심 시장 지표"],["/stablecoins","스테이블코인"],["/money-tracker/compare","지표 비교"],["/daily-report","시장 리포트"]].map(([url,label])=><Link key={url} href={url} className="flex items-center justify-between min-h-11 rounded-lg border border-[#30363d] bg-[#161b22] text-sm px-3 text-gray-200 hover:text-yellow-400">{label}<span className="text-yellow-400">→</span></Link>)}
-        </nav>
-
-        {/* ── 마켓 요약 아래 in-content 광고 (첫 번째 콘텐츠 광고) ── */}
-        <div className="mb-6">
-          <AdBanner ready={summaryReady && !isLoading.coins && !isLoading.articles && !error.coins && !error.articles && coins.length >= 10 && feedList.length >= 5} />
-        </div>
-
-        <div className="flex flex-col lg:flex-row gap-6">
-          {/* ── 왼쪽: 통합 뉴스 피드 (RSS + AI 자체 콘텐츠) ── */}
-          <div className="min-w-0 lg:w-1/2">
-            {/* 헤더 */}
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="text-lg font-semibold text-yellow-400">뉴스 & AI 분석</h2>
-              {aiCount > 0 && (
-                <span className="text-[10px] bg-yellow-400/20 text-yellow-300 border border-yellow-400/30 px-2 py-1 rounded-full">
-                  🤖 AI {aiCount}개 포함
-                </span>
-              )}
-            </div>
-
-            {/* 오늘의 AI 핀 카드 (리포트 / 브리핑) */}
-            {pinnedItems.length > 0 && (
-              <div className="space-y-2 mb-3">
-                {pinnedItems.map(item => <HomePinnedCard key={item.id} item={item} />)}
-              </div>
-            )}
-
-            {isLoading.articles && <LoadingSpinner message="뉴스를 불러오는 중..." />}
-            {error.articles && <ErrorMessage message={error.articles} />}
-            {!isLoading.articles && !error.articles && feedList.length === 0 && (
-              <EmptyState message="표시할 뉴스가 없습니다." icon="📰" />
-            )}
-
-            {!isLoading.articles && !error.articles && feedList.length > 0 && (
-              <div className="space-y-2">
-                {feedList.map((item, index) => (
-                  <div key={item.id}>
-                    <HomeFeedCard item={item} />
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* 뉴스 전체보기 링크 */}
-            {feedList.length > 0 && (
-              <Link href="/news"
-                className="block text-center text-sm text-yellow-400 hover:text-yellow-300 mt-4 py-2 border border-yellow-400/30 rounded-lg hover:bg-yellow-400/10 transition-colors">
-                📰 전체 뉴스 & AI 분석 보기 →
-              </Link>
-            )}
+        {!analysis ? (
+          <div className={styles.loading} role="status">
+            <span className="sr-only">세계 자금 흐름을 불러오는 중</span>
+            <i /><i /><div><b /><b /><b /></div>
           </div>
-
-          {/* ── 오른쪽: 차트 or 코인 테이블 ── */}
-          <div className="min-w-0 lg:w-1/2">
-            {selectedSymbol ? (
-              <div className="bg-[#161b22] p-4 rounded border border-[#2d333b]">
-                <h3 className="text-yellow-300 font-semibold mb-2">고급 차트</h3>
-                <button className="mb-4 py-2 text-sm" onClick={()=>setSelectedSymbol(null)}>← 시세표로 돌아가기</button>
-
-                <iframe
-                  src={`https://s.tradingview.com/widgetembed/?frameElementId=tvchart&symbol=BINANCE:${selectedSymbol}&interval=1D&theme=dark&style=1&timezone=Asia%2FSeoul&withdateranges=1&hide_side_toolbar=0&allow_symbol_change=1&saveimage=1&toolbarbg=f1f3f6`}
-                  width="100%"
-                  height="600"
-                  frameBorder="0"
-                  allowFullScreen
-                  className="w-full rounded h-[350px] sm:h-[600px]"
-                  title={`Advanced chart for ${selectedSymbol}`}
-                />
-              </div>
-            ) : (
+        ) : (
+          <>
+            <div className={styles.verdict} aria-live="polite">
+              <h2>{verdict ? <><span>{verdict.first}</span> <span>{verdict.second}</span></> : <><span>자료 부족으로</span> <span>시장 진단 보류</span></>}</h2>
               <div>
-
-                <div className="bg-[#161b22] p-4 rounded border border-[#2d333b]">
-                  <h2 className="text-yellow-300 font-semibold mb-3">암호화폐 시가총액 TOP 100</h2>
-
-                  <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-2 mb-2">
-                    <input
-                      type="text"
-                      placeholder="🔍 코인 검색..."
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      className="bg-[#0d1117] text-white px-3 py-2 text-sm rounded border border-[#2d333b] w-full sm:w-1/2"
-                    />
-                    <select
-                      value={sortBy}
-                      onChange={(e) => setSortBy(e.target.value as 'rank' | 'price' | 'change' | 'marketCap')}
-                      className="bg-[#0d1117] text-white px-3 py-2 text-sm rounded border border-[#2d333b]"
-                    >
-                      <option value="rank">Rank</option>
-                      <option value="price">Price</option>
-                      <option value="change">24h %</option>
-                      <option value="marketCap">Market Cap</option>
-                    </select>
-                  </div>
-
-                  {isLoading.coins && <LoadingSpinner message="코인 데이터를 불러오는 중..." />}
-                  {error.coins && <ErrorMessage message={error.coins} />}
-
-                  {!isLoading.coins && !error.coins && (
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-sm text-white">
-                        <thead className="sticky top-0 bg-[#161b22] border-b border-[#2d333b]">
-                          <tr>
-                            <th className="text-left px-2 py-1">#</th>
-                            <th className="text-left px-2 py-1">Name</th>
-                            <th className="text-right px-2 py-1">Price</th>
-                            <th className="text-right px-2 py-1">24h %</th>
-                            <th className="text-right px-2 py-1 hidden sm:table-cell">Market Cap</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {sortedCoins.length === 0 ? (
-                            <tr>
-                              <td colSpan={5} className="text-center py-4 text-gray-400">일치하는 코인이 없습니다</td>
-                            </tr>
-                          ) : (
-                            sortedCoins.map((coin, idx) => (
-                              <Fragment key={coin.id}>
-                                <tr
-                                  className="border-b border-[#2d333b] hover:bg-[#2a2e35] cursor-pointer"
-                                  onClick={() => handleCoinSelect(coin.name)}
-                                >
-                                  <td className="px-2 py-1">{coin.market_cap_rank}</td>
-                                  <td className="px-2 py-1 flex items-center gap-2">
-                                    <Image src={coin.image} alt={coin.name} width={16} height={16} className="w-4 h-4" />
-                                    <Link href={`/coin/${coin.id}`} className="hover:text-yellow-400" onClick={(e) => e.stopPropagation()}>
-                                      {coin.name}
-                                    </Link>
-                                    <span className="text-gray-400">({coin.symbol.toUpperCase()})</span>
-                                  </td>
-                                  <td className="px-2 py-1 text-right">${coin.current_price.toLocaleString()}</td>
-                                  <td className={`px-2 py-1 text-right ${coin.price_change_percentage_24h !== null && coin.price_change_percentage_24h !== undefined ? (coin.price_change_percentage_24h ?? 0) >= 0 ? 'text-green-400' : 'text-red-400' : ''}`}>
-                                    {coin.price_change_percentage_24h !== null && coin.price_change_percentage_24h !== undefined ? `${coin.price_change_percentage_24h.toFixed(2)}%` : '—'}
-                                  </td>
-                                  <td className="px-2 py-1 text-right hidden sm:table-cell">${coin.market_cap.toLocaleString()}</td>
-                                </tr>
-                              </Fragment>
-                            ))
-                          )}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-
-                </div>
+                <p>{verdict?.body ?? `${analysis.quality}. 비교할 수 있는 수치만 아래에 표시합니다.`}</p>
+                <small>{analysis.asOf ? `${day(analysis.asOf)} 공통 관측일, 최근 ${period}일 비교` : '확인된 기준일 없음'}</small>
+                {!verdict && <button type="button" onClick={retry}>다시 불러오기</button>}
               </div>
-            )}
-          </div>
-        </div>
+            </div>
+            <FlowInstrument key={period} analysis={analysis} />
+          </>
+        )}
+      </section>
 
-      </div>
-    </>
+      <section className={styles.korea} aria-labelledby="korea-title">
+        <div className={styles.koreaIntro}>
+          <h2 id="korea-title">그렇다면 한국은?</h2>
+          <p>업비트와 코인베이스의 비트코인 가격을 원화로 비교합니다. 해외 가격 대비 국내 가격 차이가 김치프리미엄입니다.</p>
+          {koreaTime && Number.isFinite(koreaTime.getTime()) && (
+            <small>{koreaTime.toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })} 기준{korea.stale ? ', 갱신 지연' : ''}</small>
+          )}
+          <Link href="/money-tracker/korea" className={styles.textLink}>한국 시장 자세히 보기</Link>
+        </div>
+        <KoreaGauge source={korea} retry={retry} />
+      </section>
+
+      {analysis && (
+        <section className={styles.next} aria-labelledby="next-title">
+          <h2 id="next-title">판단을 바꿀 숫자</h2>
+          <div className={styles.watch}>
+            <h3>다음 날 확인할 기준</h3>
+            {target !== null ? <>
+              <p className={styles.bigNumber}>{usd(target)}</p>
+              <p>스테이블코인 총량이 그대로라면, DeFi 예치액이 이 선을 넘을 때 증가 속도도 스테이블코인 공급을 앞섭니다.</p>
+              <p className={styles.quiet}>DeFi 예치액은 코인 가격이 올라도 늘어날 수 있습니다.</p>
+            </> : <p className={styles.quiet}>공통 자료가 충분할 때 다음 기준을 계산합니다.</p>}
+            <Link href="/money-tracker#watchlist" className={styles.primary}>관심 목록에서 지표 선택</Link>
+          </div>
+          <div className={styles.past}>
+            <h3>비슷했던 때, 그다음은</h3>
+            <History analysis={analysis} />
+          </div>
+          <nav aria-label="다음 분석" className={styles.paths}>
+            <Link href="/money-tracker"><b>자금이 어디로 움직였나</b><span>자금 흐름</span></Link>
+            <Link href="/money-tracker/compare?a=stablecoin-supply&b=btc-price"><b>공급과 비트코인은 함께 움직였나</b><span>지표 비교</span></Link>
+            <Link href="/stablecoins"><b>어떤 스테이블코인이 늘었나</b><span>스테이블코인</span></Link>
+          </nav>
+        </section>
+      )}
+      <AdBanner ready={Boolean(verdict) && korea.state === 'ok'} />
+    </div>
   )
 }

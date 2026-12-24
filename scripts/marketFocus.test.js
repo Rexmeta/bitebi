@@ -1,0 +1,28 @@
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+require('ts-node').register({project:'tsconfig.scripts.json',transpileOnly:true})
+const {koreaBreadth}=require('../lib/koreaBreadth')
+const {alignByDate,bestLag,pearson}=require('../lib/compareSeries')
+const {getMetric,listMetrics}=require('../lib/metrics')
+
+test('KRW breadth counts unchanged assets but ignores absent data and duplicates',()=>{
+ const tickers=[1,2,3,4,5,6].map(n=>({market:`KRW-${n}`,signed_change_rate:n-3,acc_trade_price_24h:n}))
+ const {breadth,volume24hKrw}=koreaBreadth([...tickers,tickers[0],{market:'KRW-X'}])
+ assert.equal(breadth.rate,50); assert.equal(breadth.falling,2);assert.equal(volume24hKrw,21)
+ assert.equal(breadth.concentration,2000/21); assert.equal(koreaBreadth([]).breadth,null)
+ assert.equal(koreaBreadth([]).volume24hKrw,null)
+})
+test('comparison measures calendar-day offsets across irregular observations',()=>{
+ const a=Array.from({length:24},(_,i)=>({date:new Date(Date.UTC(2026,0,i*2+1)).toISOString().slice(0,10),value:Math.sin(i*i)}))
+ const b=a.map((p,i)=>({...p,value:a[i-1]?.value??0}))
+ const result=alignByDate([...a,a[23]],b)
+ assert.equal(result.dates.length,24);assert.equal(bestLag(result).lag,2)
+ assert.equal(bestLag(alignByDate(b,a)).lag,-2)
+ assert.ok(Number.isNaN(pearson([1,2],[3,4])))
+ assert.ok(Number.isNaN(bestLag(alignByDate(a,a.map(p=>({...p,value:1})))).corr))
+})
+test('public metric links point to available definitions only',()=>{
+ for(const id of ['exchange-netflow','onchain-cohorts'])assert.equal(getMetric(id),null)
+ for(const id of ['btc-price','defi-tvl','stablecoin-supply'])assert.ok(getMetric(id).historySelector)
+ for(const m of listMetrics())for(const id of m.relatedMetrics??[])assert.ok(getMetric(id))
+})
