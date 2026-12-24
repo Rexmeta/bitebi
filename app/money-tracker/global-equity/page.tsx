@@ -29,8 +29,8 @@ export default function GlobalEquityPage() {
   const maxShare = useMemo(() => Math.max(...(data?.countries.map((country) => country.share) || [1])), [data])
 
   return (
-    <div className="min-h-screen bg-[#0d1117] text-white">
-      <div className="max-w-[1400px] mx-auto px-4 md:px-6 py-6">
+    <div className="text-white">
+      <div className="">
         <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500 mb-5">
           <Link href="/money-tracker" className="hover:text-white">머니트래커</Link>
           <span>/</span>

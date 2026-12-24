@@ -76,12 +76,11 @@ const MoneyTrackerPage = () => {
       <header className={styles.header}>
         <div className={styles.wrap}>
           <div className={styles.topline}>
-            <div className={styles.brand}>
-              <svg className={styles.brandMark} viewBox="0 0 36 42" fill="none" aria-hidden="true"><path d="M3 33V8h8v25H3Zm13-8V3h8v22h-8Zm13 13V15h5v23h-5Z" fill="currentColor" /><path d="m2 39 32-8" stroke="currentColor" strokeWidth="2" /></svg>
-              <div><div className={styles.brandName}>bitebi<span>머니트래커</span></div><p>FOLLOW THE LIQUIDITY</p></div>
+            <div>
+              <h1 className={styles.pageTitle}>자금 흐름</h1>
+              <p className={styles.pageNote}>{loading ? '데이터를 확인하는 중' : `${lastUpdate}${lastFetchTime?' KST 기준':''}`}</p>
             </div>
             <div className={styles.headerActions}>
-              <div className={styles.timestamp}><div className={styles.live}>{loading ? 'UPDATING' : 'DATA DESK'}</div><div>{lastUpdate}{lastFetchTime?' KST':''}</div></div>
               <a className={styles.watchLink} href="#watchlist" onClick={() => { setActiveTab('overview'); if (window.location.hash === '#watchlist') setTimeout(() => document.getElementById('watchlist')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100) }}>관심 목록 <span aria-hidden="true">↗</span></a>
               <button className={styles.refresh} disabled={loading} onClick={() => refresh()} aria-label="데이터 새로고침"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5" /><path d="M6.1 6.1a8.3 8.3 0 0 1 13.2 3M4.7 14.9a8.3 8.3 0 0 0 13.2 3" /></svg><span>새로고침</span></button>
             </div>
@@ -104,7 +103,6 @@ const MoneyTrackerPage = () => {
             setActiveTab(TABS[next].key)
             document.getElementById(`flow-tab-${TABS[next].key}`)?.focus()
           }} tabIndex={activeTab === tab.key ? 0 : -1} className={`${styles.tab} ${activeTab === tab.key ? styles.tabActive : ''}`}>{tab.label}</button>)}</div>
-          <span className={styles.navIndex}>LIQUIDITY INTELLIGENCE / 01—03</span>
         </nav>
         <details className={styles.quality}>
           <summary>통화량 데이터 품질 · {missing.length > 0 ? `${missing.length}개 지표 대체·지연` : '수집 상태 확인'}{estimated ? ' · M2 추정 포함' : ''}{diagnostics?.completeness != null ? ` · 완전성 ${diagnostics.completeness}%` : ''}</summary>

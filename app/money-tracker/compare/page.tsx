@@ -10,13 +10,8 @@ export const metadata: Metadata = {
 
 export default function ComparePage() {
   return (
-    <div className="min-h-screen bg-[#0d1117] text-white">
-      <div className="max-w-[1400px] mx-auto px-4 md:px-6 py-6">
-        <nav className="text-xs text-gray-400 mb-4">
-          <Link href="/money-tracker" className="hover:text-white">머니트래커</Link>
-          <span className="mx-2">›</span>
-          <span className="text-gray-200">비교 차트</span>
-        </nav>
+    <div className="text-white">
+      <div className="">
         <header className="mb-6">
           <h1 className="text-2xl md:text-3xl font-bold mb-2">지표 비교</h1>
           <p className="text-sm text-gray-300 max-w-3xl">

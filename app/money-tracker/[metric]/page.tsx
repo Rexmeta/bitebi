@@ -56,10 +56,10 @@ export default async function MetricPage({ params }: { params: Promise<{ metric:
     n == null ? 'text-gray-400' : n >= 0 ? 'text-emerald-400' : 'text-red-400'
 
   return (
-    <div className="min-h-screen bg-[#0d1117] text-white">
+    <div className="text-white">
       <div className="max-w-[1200px] mx-auto px-4 md:px-6 py-6">
         <nav className="text-xs text-gray-400 mb-4">
-          <Link href="/money-tracker" className="hover:text-white">머니트래커</Link>
+          <Link href="/money-tracker" className="hover:text-white">자금 흐름</Link>
           <span className="mx-2">›</span>
           <span className="text-gray-200">{m.title}</span>
         </nav>

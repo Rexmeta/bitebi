@@ -69,8 +69,7 @@ export default function FlowDesk({ stablecoinData, defiStats, loading, onRetry }
     <section className={`${styles.desk} ${styles.reveal}`} aria-label="유동성 관제 데스크" aria-busy={initialLoading}>
       <div className={styles.intro}>
         <div>
-          <div className={styles.eyebrow}>BITEBI / FLOW OBSERVATORY</div>
-          <h1>자금 공급과 시장 반응</h1>
+          <h2>자금 공급과 시장 반응</h2>
           <p>스테이블코인 공급이 늘 때 DeFi 예치액과 BTC 가격도 따라가는지 비교합니다.</p>
         </div>
         <div className={styles.period} role="group" aria-label="비교 기간">
