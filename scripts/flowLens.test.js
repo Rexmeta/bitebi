@@ -30,3 +30,36 @@ test('only matched chain balances count; offset is not a transfer',()=>{
  const rows=matchedChains([{chainCirculating:{A:asset(10,0),B:asset(1,7),C:asset(50,undefined)}}],'circulatingPrevWeek')
  assert.equal(rows.length,2);assert.deepEqual(chainBalance(rows),{up:10,down:6,net:4,offset:75});assert.equal(chainBalance([]).offset,null)
 })
+
+test('historical regimes use trailing supply and TVL only, with a shared non-overlapping baseline',()=>{
+ const supply=[100,110,100,110,120,130,140]
+ const tvl=[100,110,120,130,120,130,140]
+ const prices=[100,100,200,100,100,200,150]
+ const flows={totalSupplyHistory:stable.totalSupplyHistory.map((p,i)=>({...p,value:supply[Math.floor(i/30)]}))}
+ const data={tvlHistory:defi.tvlHistory.map((p,i)=>({...p,tvl:tvl[Math.floor(i/30)]})),
+  btcPriceHistory:defi.btcPriceHistory.map((p,i)=>({...p,price:prices[Math.floor(i/30)]}))}
+ const [week,month]=analyzeFlow(flows,data,30,now).history
+ assert.equal(week.all.count,21)
+ assert.deepEqual(month.all,{count:5,stats:{min:-50,max:100,median:0}})
+ assert.deepEqual(month.similar,{count:3,stats:{min:-25,max:100,median:0}})
+ // Later supply/TVL changes between anchors cannot affect earlier classifications.
+ data.tvlHistory[31].tvl=1
+ data.btcPriceHistory.push({date:now,price:99999})
+ assert.deepEqual(analyzeFlow(flows,data,30,now).history[1],month)
+})
+
+test('exact BTC endpoints, even median and independent minimum sample thresholds',()=>{
+ const flat={totalSupplyHistory:stable.totalSupplyHistory.map(p=>({...p,value:100}))}
+ const data={tvlHistory:defi.tvlHistory.map(p=>({...p,tvl:100})),btcPriceHistory:defi.btcPriceHistory.map((p,i)=>({...p,price:i===120?200:100}))}
+ const history=()=>analyzeFlow(flat,data,90,now).history
+ assert.equal(history()[1].similar.count,3)
+ data.btcPriceHistory[180].price=200
+ const even=analyzeFlow({totalSupplyHistory:flat.totalSupplyHistory.slice(30)},data,30,now).history[1].all
+ assert.deepEqual(even,{count:4,stats:{min:-50,max:100,median:50}})
+ data.btcPriceHistory.splice(150,1)
+ assert.deepEqual(history()[1].similar,{count:1,stats:null})
+ assert.equal(history()[0].similar.count,12)
+ assert.equal(analyzeFlow(flat,data,30,now).history,null)
+ assert.equal(analyzeFlow({...flat,stale:true},data,30,now).history,null)
+ assert.equal(analyzeFlow(null,data,30,now).history,null)
+})

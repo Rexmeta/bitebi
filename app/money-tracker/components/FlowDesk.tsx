@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState, type CSSProperties } from 'react'
-import { analyzeFlow, parityLevel } from '@/lib/flowLens'
+import { analyzeFlow, minimumSamples, parityLevel } from '@/lib/flowLens'
 import type { StablecoinData, DefiStatsData } from '../hooks/useMoneyTrackerData'
 import styles from '../FlowDesk.module.css'
 
@@ -144,6 +144,34 @@ export default function FlowDesk({ stablecoinData, defiStats, loading, onRetry }
           <strong className="text-2xl text-[#d6ec85]">{usd(parity.target)}</strong> <span className="text-sm">최근 공통일 대비 {pct(parity.move)}</span>
           <p className="mt-2 text-xs leading-5 text-[#a8bfc1]">이 수준을 넘으면 예치 확산 격차가 양수입니다. 다음 구간의 첫날 예치액에 공급액의 기말·기초 비율을 곱했습니다. 실제 입금 필요액은 아닙니다.</p>
         </div>
+      </section>}
+      {!initialLoading && <section className="my-5" aria-live="polite" aria-label="유사 국면 이후 BTC 수익률">
+        <h3 className="font-semibold">비슷한 자금 흐름 이후 BTC 수익률</h3>
+        {!analysis.history ? <p className="mt-2 text-sm text-[#a8bfc1]">비교 판단 보류 · {analysis.quality}</p> : <>
+          <p className="my-2 text-sm text-[#a8bfc1]">직전 {days}일간 공급과 TVL의 변화 방향(증가·보합·감소)이 각각 지금과 같았던 시점을 전체 기간과 비교합니다.</p>
+          <div className="grid md:grid-cols-2 gap-3 mt-4">
+            {analysis.history.map(({horizon, similar, all}) => (
+              <div key={horizon} className="rounded-xl border border-[#2a4145] bg-[#122428] p-4">
+                <h4 className="font-semibold">BTC · {horizon}일 후</h4>
+                <div className="grid grid-cols-2 gap-2 my-3">
+                  {([['유사 국면', similar], ['전체 기간', all]] as const).map(([label, {count, stats}]) => (
+                    <div key={label}>
+                      <p className="text-xs text-[#a8bfc1]">{label} · {count}건</p>
+                      <p className="my-1 text-xs">중앙값 <strong className="text-lg tabular-nums">{pct(stats?.median ?? null)}</strong></p>
+                      <p className="text-xs leading-5 text-[#a8bfc1]">{stats ? `최소 ${pct(stats.min)} ~ 최대 ${pct(stats.max)}` : '표본 부족'}</p>
+                    </div>
+                  ))}
+                </div>
+                <p className="border-t border-[#2a4145] pt-3 text-sm text-[#d6ec85]">
+                  {similar.stats && all.stats
+                    ? `전체 대비 중앙값 차이 ${(similar.stats.median - all.stats.median).toLocaleString('ko-KR', {signDisplay:'exceptZero', minimumFractionDigits:2, maximumFractionDigits:2})}%p`
+                    : `판단 보류 · 유사 국면 최소 ${minimumSamples}건 필요`}
+                </p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 text-xs leading-5 text-[#a8bfc1]">첫 공통 관측일에서 {days}일 뒤부터 7일·30일 간격으로 각각 표본을 잡아 수익률 구간이 겹치지 않습니다. 당시까지 공통 관측이 90% 이상이고 시작·종료일과 수익률 계산일의 자료가 있는 경우만 포함합니다. 전체 기간에는 유사 국면도 포함됩니다. 과거 결과는 예측이 아닙니다.</p>
+        </>}
       </section>}
       <details className={styles.method}>
         <summary><span>숫자의 근거 · 계산식과 데이터 출처</span><span>{analysis.lag != null ? `기준일 ${analysis.lag}일 지연` : '기준일 미확인'}</span></summary>

@@ -34,6 +34,49 @@ function interpret(s:number,t:number,b:number){
   return {headline,explanation,watch}
 }
 
+export const minimumSamples = 3
+
+function summarize(values: number[]) {
+  const count = values.length
+  if (count < minimumSamples) return { count, stats: null }
+  values.sort((a, b) => a - b)
+  const mid = Math.floor(count / 2)
+  const median = count % 2 ? values[mid] : (values[mid - 1] + values[mid]) / 2
+  return { count, stats: { median, min: values[0], max: values[count - 1] } }
+}
+
+function historicalReturns(
+  dates: number[], supply: Map<number, number>, tvl: Map<number, number>,
+  btc: Map<number, number>, days: number, currentSupply: number, currentTvl: number,
+) {
+  const asOf = dates[dates.length - 1]
+  // Classify each date from its trailing window only, before reading forward prices.
+  let left = 0
+  const regimes = new Map<number, boolean>()
+  dates.forEach((date, index) => {
+    const start = date - days * day
+    while (dates[left] < start) left++
+    if (dates[left] !== start || index - left + 1 < 0.9 * (days + 1)) return
+    const s = pct(supply.get(start)!, supply.get(date)!)
+    const t = pct(tvl.get(start)!, tvl.get(date)!)
+    regimes.set(date, Math.sign(s) === Math.sign(currentSupply) && Math.sign(t) === Math.sign(currentTvl))
+  })
+
+  return ([7, 30] as const).map(horizon => {
+    const all: number[] = [], similar: number[] = []
+    const step = horizon * day
+    // Fix the same non-overlapping grid for both groups. Missing quotes never shift it.
+    for (let date = dates[0] + days * day; date + step <= asOf; date += step) {
+      if (!regimes.has(date) || !btc.has(date + step)) continue
+      const result = pct(btc.get(date)!, btc.get(date + step)!)
+      if (!Number.isFinite(result)) continue
+      all.push(result)
+      if (regimes.get(date)) similar.push(result)
+    }
+    return { horizon, all: summarize(all), similar: summarize(similar) }
+  })
+}
+
 export function analyzeFlow(stable:Pick<StablecoinData,'totalSupplyHistory'|'stale'>|null,defi:Pick<DefiStatsData,'btcPriceHistory'|'tvlHistory'|'stale'>|null,days:7|30|90,now=Date.now()) {
   const today=Math.floor(now/day)*day
   const supply=daily(stable?.totalSupplyHistory??[],today)
@@ -64,15 +107,17 @@ export function analyzeFlow(stable:Pick<StablecoinData,'totalSupplyHistory'|'sta
   const delayed=stable?.stale||defi?.stale|| (lag!==null && lag>3)
   const sampled=dates.filter(d=>d>=startDate).length
   const quality=missing.length?`${missing.join(' · ')} 비교 자료 부족`:delayed?'자료 갱신 지연':sampled<days+1?`공통 관측 ${sampled}/${days+1}일`:'공통 관측일 기준'
-  const conclusion=s!==null&&t!==null&&b!==null&&!delayed&&sampled>=0.9*(days+1)?interpret(s,t,b):{
+  const valid=s!==null&&t!==null&&b!==null&&!delayed&&sampled>=0.9*(days+1)
+  const history=valid?historicalReturns(dates,supply,tvl,btc,days,s,t):null
+  const conclusion=valid?interpret(s,t,b):{
     headline:'종합 판단 보류',explanation:`${quality}. 확인된 과거 수치만 표시합니다.`,watch:'세 자료의 시작일과 종료일, 관측 누락 및 갱신 상태를 확인하세요.'}
   const nextStart=startDate+day
   const nextSupplyBase=supply.get(nextStart),nextTvlBase=tvl.get(nextStart)
-  const scenario=!delayed && !missing.length && sampled>=0.9*(days+1) && nextSupplyBase && nextTvlBase ? {
+  const scenario=valid && nextSupplyBase && nextTvlBase ? {
     date:iso(endDate+day),supplyBase:nextSupplyBase,tvlBase:nextTvlBase,
     supplyNow:supply.get(endDate)!,tvlNow:tvl.get(endDate)!,
   }:null
-  return {scenario,days,asOf:endDate?iso(endDate):null,lag,quality,rows,indicators,...conclusion}
+  return {history,scenario,days,asOf:endDate?iso(endDate):null,lag,quality,rows,indicators,...conclusion}
 }
 
 // Next day's rolling window drops the original first day. Solve for equal returns.
