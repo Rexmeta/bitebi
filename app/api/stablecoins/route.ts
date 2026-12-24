@@ -1,4 +1,4 @@
-import {compareChains,type ChainMovesData} from '@/lib/chainLens'
+import {compareChains, coinComparisons, type ChainMovesData, type CoinComparison} from '@/lib/chainLens'
 import { NextResponse } from 'next/server'
 import { swrCache } from '@/lib/persistentCache'
 
@@ -16,6 +16,7 @@ async function fetchWithRetry(url: string, options: RequestInit, retries = 3): P
 }
 
 interface StablecoinsPayload {
+  coinComparisons?: CoinComparison[]
   chainMoves?: ChainMovesData
   stablecoins: any[]
   totalSupply: number
@@ -32,6 +33,7 @@ async function buildStablecoinsData(): Promise<StablecoinsPayload> {
   )
 
   let chainMoves:StablecoinsPayload['chainMoves']
+  let comparisons: CoinComparison[] | undefined
   let llamaData: any[] = []
   let totalSupply = 0
 
@@ -53,6 +55,7 @@ async function buildStablecoinsData(): Promise<StablecoinsPayload> {
       day: day.matched, week: week.matched,
       unmatched: { day: day.unmatched, week: week.unmatched },
     }
+    comparisons = coinComparisons(usdPegged)
     llamaData = usdPegged.slice(0, 15).map((s: any) => {
       const mcap = s.circulating?.peggedUSD || 0
 
@@ -141,6 +144,7 @@ async function buildStablecoinsData(): Promise<StablecoinsPayload> {
 
   const stablecoins = llamaData.length > 0 ? llamaData : geckoData
   return {
+    coinComparisons: comparisons,
     chainMoves,
     stablecoins,
     totalSupply,
@@ -153,7 +157,7 @@ async function buildStablecoinsData(): Promise<StablecoinsPayload> {
 export async function GET() {
   try {
     const result = await swrCache<StablecoinsPayload>({
-      key: 'stablecoins-v4',
+      key: 'stablecoins-v5',
       freshTtlMs: CACHE_TTL,
       fetcher: buildStablecoinsData,
       shouldStore: (d) => Array.isArray(d.stablecoins) && d.stablecoins.length > 0,

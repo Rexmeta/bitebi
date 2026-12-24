@@ -1,4 +1,4 @@
-import type {ChainMovesData} from '@/lib/chainLens'
+import type {ChainMovesData, CoinComparison} from '@/lib/chainLens'
 import {analyzeFlow} from '@/lib/flowLens'
 import { useState, useEffect, useCallback, useRef } from 'react'
 
@@ -71,6 +71,7 @@ export interface StablecoinItem {
 }
 
 export interface StablecoinData {
+  coinComparisons?: CoinComparison[]
   stale?:boolean
   chainMoves?: ChainMovesData
   totalSupplyHistory?:{date:string;value:number}[]

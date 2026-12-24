@@ -74,6 +74,32 @@ export function compareChains(assets: Asset[], period: Period) {
   return { matched, unmatched }
 }
 
+export type CoinComparison = Coin & {
+  chains: { chain: string; day: number | null; week: number | null }[]
+}
+
+// Read the source directly: matchedChains omits unmatched chains and zero/zero pairs.
+export function coinComparisons(assets: Asset[]): CoinComparison[] {
+  const coins = new Map<string, CoinComparison>()
+  for (const asset of assets) {
+    const id = String(asset.id ?? '')
+    if (!id.trim()) continue
+    for (const [chain, values] of Object.entries(asset.chainCirculating ?? {})) {
+      const current = balance(values?.current?.peggedUSD)
+      const delta = (period: Period) => {
+        const before = balance(values?.[period]?.peggedUSD)
+        return current === null || before === null ? null : current - before
+      }
+      const coin: CoinComparison = coins.get(id) ?? {
+        id, symbol: asset.symbol || asset.name || id, name: asset.name || '', chains: [],
+      }
+      coin.chains.push({chain, day: delta('circulatingPrevDay'), week: delta('circulatingPrevWeek')})
+      coins.set(id, coin)
+    }
+  }
+  return [...coins.values()]
+}
+
 export function matchedChains(assets: Asset[], period: Period): ChainDelta[] {
   return compareChains(assets, period).matched
 }
